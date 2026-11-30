@@ -1,31 +1,57 @@
+// ============================================================================
+// NOOR FOODS UI — MAIN SCRIPT (index.js)
+// ============================================================================
+// Connects index.html to the FastAPI backend with:
+//   - Small, single-purpose functions (fetch vs. state vs. render)
+//   - Short "why" comments explaining each intermediate JS pattern
+//   - A clear step-by-step init() entry point at the bottom
+// ============================================================================
+
 const API_BASE_URL = "http://127.0.0.1:8000";
 const PLACEHOLDER_IMAGE = `${API_BASE_URL}/static/images/categories/placeholder.jpg`;
 
-const PRODUCTS_LIMIT = 12;
-const ORDERS_LIMIT = 10;
+const PRODUCTS_PER_PAGE = 12;
+const ORDERS_PER_PAGE = 10;
 
+// ----------------------------------------------------------------------------
+// 1. APP STATE (Single Source of Truth)
+// ----------------------------------------------------------------------------
+// WHY: Keeping all filters, pagination offsets, and cached lists in one `state`
+// object makes the app predictable. Instead of reading values out of random HTML
+// elements, every render function simply reads from `state`.
 const state = {
   categories: [],
+
+  // WHY Map: Looking up a category name by ID inside a product loop with
+  // `categories.find(...)` scans the array every time. A `Map` gives instant
+  // O(1) lookup: `state.categoryNameById.get(1)` -> "Rice".
   categoryNameById: new Map(),
-  productsView: "grid", // "grid" | "list"
-  lastProducts: [],
-  products: {
-    category_id: "",
-    search: "",
-    in_stock: false,
+
+  productsView: "grid", // "grid" or "list"
+  lastLoadedProducts: [],
+
+  productFilters: {
+    categoryId: "",
+    searchText: "",
+    inStockOnly: false,
     offset: 0,
   },
-  orders: {
+
+  orderFilters: {
     status: "",
     city: "",
-    customer_id: "",
+    customerId: "",
     offset: 0,
     selectedOrderId: null,
   },
 };
 
-// DOM elements
-const els = {
+// ----------------------------------------------------------------------------
+// 2. DOM REFERENCES
+// ----------------------------------------------------------------------------
+// WHY: Querying `document.getElementById` once at startup avoids repeating DOM
+// lookups inside every render function and documents every HTML id we depend on.
+const dom = {
   apiStatus: document.getElementById("api-status"),
   statCategories: document.getElementById("stat-categories"),
   statProducts: document.getElementById("stat-products"),
@@ -36,26 +62,25 @@ const els = {
 
   productsFilterForm: document.getElementById("products-filter-form"),
   productsActiveSubtitle: document.getElementById("products-active-subtitle"),
-  productSearch: document.getElementById("product-search"),
-  productCategoryFilter: document.getElementById("product-category-filter"),
-  productInStockFilter: document.getElementById("product-in-stock-filter"),
-  viewGridBtn: document.getElementById("view-grid-btn"),
-  viewListBtn: document.getElementById("view-list-btn"),
+  productSearchInput: document.getElementById("product-search"),
+  productCategorySelect: document.getElementById("product-category-filter"),
+  productInStockCheckbox: document.getElementById("product-in-stock-filter"),
+  viewGridButton: document.getElementById("view-grid-btn"),
+  viewListButton: document.getElementById("view-list-btn"),
   productsGrid: document.getElementById("products-grid"),
   productsPageInfo: document.getElementById("products-page-info"),
-  productsPrev: document.getElementById("products-prev"),
-  productsNext: document.getElementById("products-next"),
+  productsPrevButton: document.getElementById("products-prev"),
+  productsNextButton: document.getElementById("products-next"),
 
   ordersFilterForm: document.getElementById("orders-filter-form"),
-  orderStatusFilter: document.getElementById("order-status-filter"),
-  orderCityFilter: document.getElementById("order-city-filter"),
-  orderCustomerFilter: document.getElementById("order-customer-filter"),
+  orderStatusSelect: document.getElementById("order-status-filter"),
+  orderCityInput: document.getElementById("order-city-filter"),
+  orderCustomerInput: document.getElementById("order-customer-filter"),
   ordersTableBody: document.getElementById("orders-table-body"),
   ordersPageInfo: document.getElementById("orders-page-info"),
-  ordersPrev: document.getElementById("orders-prev"),
-  ordersNext: document.getElementById("orders-next"),
+  ordersPrevButton: document.getElementById("orders-prev"),
+  ordersNextButton: document.getElementById("orders-next"),
 
-  orderDetailPanel: document.getElementById("order-detail-panel"),
   orderDetailTitle: document.getElementById("order-detail-title"),
   orderDetailCustomer: document.getElementById("order-detail-customer"),
   orderDetailMeta: document.getElementById("order-detail-meta"),
@@ -66,9 +91,18 @@ const els = {
   orderDetailGrandTotal: document.getElementById("order-detail-grand-total"),
 };
 
-// Helpers
+// ----------------------------------------------------------------------------
+// 3. SMALL UTILITY HELPERS
+// ----------------------------------------------------------------------------
+
+// WHY escapeHtml: Because we render cards using `.innerHTML`, escaping special
+// characters prevents database strings (like `<` or `"`) from breaking the HTML
+// layout or causing XSS security bugs.
 function escapeHtml(value) {
-  return String(value ?? "")
+  // WHY `??` (nullish coalescing): Falls back to "" only when `value` is null
+  // or undefined. Unlike `||`, it preserves valid falsy values like `0`.
+  const safeText = String(value ?? "");
+  return safeText
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -76,24 +110,33 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-function categoryImageUrl(name) {
-  if (!name) return PLACEHOLDER_IMAGE;
-  const slug = name.trim().toLowerCase().replaceAll(" ", "-");
+// Converts a category name like "Cooking oil" into "/static/images/categories/cooking-oil.jpg"
+function buildCategoryImageUrl(categoryName) {
+  if (!categoryName) {
+    return PLACEHOLDER_IMAGE;
+  }
+  const slug = categoryName.trim().toLowerCase().replaceAll(" ", "-");
   return `${API_BASE_URL}/static/images/categories/${slug}.jpg`;
 }
 
-function formatPrice(value) {
-  const num = Number(value ?? 0);
-  return `Rs. ${num.toLocaleString("en-PK", {
+function formatRupees(amount) {
+  // WHY `?? 0`: Ensures null/undefined becomes 0 without accidentally altering valid numbers.
+  const numericAmount = Number(amount ?? 0);
+  const formatted = numericAmount.toLocaleString("en-PK", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  })}`;
+  });
+  return `Rs. ${formatted}`;
 }
 
-function formatDateTime(isoString) {
-  if (!isoString) return "—";
+function formatOrderTimestamp(isoString) {
+  if (!isoString) {
+    return "—";
+  }
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return isoString;
+  if (Number.isNaN(date.getTime())) {
+    return isoString;
+  }
   return date.toLocaleString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -104,89 +147,111 @@ function formatDateTime(isoString) {
   });
 }
 
-function formatStatusLabel(status) {
-  const labels = {
+function formatOrderStatusLabel(status) {
+  const statusLabels = {
     pending: "Pending",
     confirmed: "Confirmed",
     out_for_delivery: "Out for delivery",
     delivered: "Delivered",
     cancelled: "Cancelled",
   };
-  return labels[status] ?? status;
+  // WHY `??`: Returns the friendly label if known, or falls back to the raw status.
+  return statusLabels[status] ?? status;
 }
 
-function debounce(fn, delayMs = 250) {
-  let timer;
-  return (...args) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => fn(...args), delayMs);
+// WHY debounce (uses a closure): When a user types "basmati" into search, we
+// don't want 7 separate API requests (b, ba, bas, ...). Debounce remembers a
+// `timerId` inside a closure and waits until typing pauses for `delayMs`.
+function debounce(callback, delayMs = 250) {
+  let timerId = null;
+
+  return function debouncedFunction(...args) {
+    clearTimeout(timerId);
+    timerId = setTimeout(() => {
+      callback(...args);
+    }, delayMs);
   };
 }
 
-function setApiStatus(connected, message) {
-  const dotColor = connected ? "bg-[#164e38]" : "bg-[#8c2626]";
-  els.apiStatus.innerHTML = `
-    <span class="w-2 h-2 rounded-full ${dotColor}" aria-hidden="true"></span>
-    <span>${escapeHtml(message)}</span>
-  `;
-}
-
-async function apiGet(path, params = {}) {
+// Centralized GET helper so every API call handles query params and HTTP errors consistently.
+async function fetchJsonFromApi(path, queryParams = {}) {
   const url = new URL(`${API_BASE_URL}${path}`);
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== "" && value !== null && value !== undefined) {
+
+  // Only attach query parameters that actually have a value.
+  for (const [key, value] of Object.entries(queryParams)) {
+    const hasValue = value !== "" && value !== null && value !== undefined;
+    if (hasValue) {
       url.searchParams.set(key, String(value));
     }
-  });
+  }
 
   const response = await fetch(url);
   if (!response.ok) {
-    throw new Error(`Request failed (${response.status}): ${url.pathname}`);
+    throw new Error(`API request failed (${response.status}): ${url.pathname}`);
   }
   return response.json();
 }
 
-// 1. CATEGORIES (Photographic Aisle Cards)
-async function loadCategories() {
-  const categories = await apiGet("/categories");
-  state.categories = categories;
-  state.categoryNameById = new Map(
-    categories.map((cat) => [cat.category_id, cat.name]),
-  );
-
-  els.statCategories.textContent = String(categories.length);
-  els.categoriesCountLabel.textContent = `${categories.length} aisles`;
-
-  renderCategoryCards();
-  renderCategorySelect();
+function renderApiStatusBadge(isConnected, label) {
+  const dotColorClass = isConnected ? "bg-[#164e38]" : "bg-[#8c2626]";
+  dom.apiStatus.innerHTML = `
+    <span class="w-2 h-2 rounded-full ${dotColorClass}" aria-hidden="true"></span>
+    <span>${escapeHtml(label)}</span>
+  `;
 }
 
-function renderCategoryCards() {
-  const activeId = String(state.products.category_id);
+// ----------------------------------------------------------------------------
+// 4. CATEGORIES (GET /categories)
+// ----------------------------------------------------------------------------
 
-  const items = [
-    { category_id: "", name: "All aisles", img: PLACEHOLDER_IMAGE },
-    ...state.categories.map((cat) => ({
-      category_id: String(cat.category_id),
-      name: cat.name,
-      img: categoryImageUrl(cat.name),
+async function fetchAndRenderCategories() {
+  const categories = await fetchJsonFromApi("/categories");
+
+  // Update state
+  state.categories = categories;
+  state.categoryNameById = new Map(
+    categories.map((category) => [category.category_id, category.name]),
+  );
+
+  // Update counters and UI
+  dom.statCategories.textContent = String(categories.length);
+  dom.categoriesCountLabel.textContent = `${categories.length} aisles`;
+
+  renderCategoryAisleCards();
+  renderCategoryDropdown();
+}
+
+function renderCategoryAisleCards() {
+  const activeCategoryId = String(state.productFilters.categoryId);
+
+  const aisleCardsData = [
+    { id: "", name: "All aisles", imageUrl: PLACEHOLDER_IMAGE },
+    ...state.categories.map((category) => ({
+      id: String(category.category_id),
+      name: category.name,
+      imageUrl: buildCategoryImageUrl(category.name),
     })),
   ];
 
-  els.categoriesList.innerHTML = items
-    .map((cat) => {
-      const isActive = cat.category_id === activeId;
+  const html = aisleCardsData
+    .map((aisle) => {
+      const isActive = aisle.id === activeCategoryId;
+      const activeClass = isActive ? "is-active" : "";
+      const activeDot = isActive
+        ? `<span class="w-1.5 h-1.5 rounded-full bg-[#164e38] shrink-0" aria-hidden="true"></span>`
+        : "";
+
       return `
         <button
           type="button"
-          data-category-id="${escapeHtml(cat.category_id)}"
+          data-category-id="${escapeHtml(aisle.id)}"
           aria-pressed="${isActive}"
-          class="aisle-card ${isActive ? "is-active" : ""} group cursor-pointer flex flex-col gap-2"
+          class="aisle-card ${activeClass} group cursor-pointer flex flex-col gap-2"
         >
           <div class="aspect-[4/3] w-full rounded-[9px] overflow-hidden bg-[#ede8dd]">
             <img
-              src="${escapeHtml(cat.img)}"
-              alt="${escapeHtml(cat.name)}"
+              src="${escapeHtml(aisle.imageUrl)}"
+              alt="${escapeHtml(aisle.name)}"
               loading="lazy"
               onerror="this.onerror=null;this.src='${escapeHtml(PLACEHOLDER_IMAGE)}';"
               class="w-full h-full object-cover"
@@ -194,71 +259,89 @@ function renderCategoryCards() {
           </div>
           <div class="px-1.5 pb-1 flex items-center justify-between gap-2">
             <span class="text-xs font-medium text-[#1a1916] truncate">
-              ${escapeHtml(cat.name)}
+              ${escapeHtml(aisle.name)}
             </span>
-            ${
-              isActive
-                ? `<span class="w-1.5 h-1.5 rounded-full bg-[#164e38] shrink-0" aria-hidden="true"></span>`
-                : ""
-            }
+            ${activeDot}
           </div>
         </button>
       `;
     })
     .join("");
+
+  dom.categoriesList.innerHTML = html;
 }
 
-function renderCategorySelect() {
-  const currentValue = String(state.products.category_id);
-  const options = [
+function renderCategoryDropdown() {
+  const optionsHtml = [
     `<option value="">All aisles</option>`,
     ...state.categories.map(
-      (cat) =>
-        `<option value="${escapeHtml(cat.category_id)}">${escapeHtml(cat.name)}</option>`,
+      (category) =>
+        `<option value="${escapeHtml(category.category_id)}">${escapeHtml(category.name)}</option>`,
     ),
-  ];
-  els.productCategoryFilter.innerHTML = options.join("");
-  els.productCategoryFilter.value = currentValue;
+  ].join("");
+
+  dom.productCategorySelect.innerHTML = optionsHtml;
+  dom.productCategorySelect.value = String(state.productFilters.categoryId);
 }
 
-function updateProductsSubtitle() {
-  const catId = state.products.category_id;
-  const catName = catId
-    ? (state.categoryNameById.get(Number(catId)) ?? `Aisle #${catId}`)
-    : "all aisles";
-  const parts = [`Showing ${catName}`];
-  if (state.products.in_stock) parts.push("in stock only");
-  if (state.products.search.trim())
-    parts.push(`matching "${state.products.search.trim()}"`);
-  els.productsActiveSubtitle.textContent = parts.join(" · ");
+// Updates both the aisle cards and dropdown whenever the selected category changes.
+function selectCategoryAisle(categoryId) {
+  state.productFilters.categoryId = categoryId;
+  state.productFilters.offset = 0;
+  dom.productCategorySelect.value = categoryId;
+
+  renderCategoryAisleCards();
+  fetchFilteredProducts();
 }
 
-// 2. PRODUCTS
-async function loadProducts() {
-  updateProductsSubtitle();
-  els.productsGrid.innerHTML = `
+// ----------------------------------------------------------------------------
+// 5. PRODUCTS (GET /products)
+// ----------------------------------------------------------------------------
+
+function renderProductsSubtitle() {
+  const { categoryId, inStockOnly, searchText } = state.productFilters;
+  const trimmedSearch = searchText.trim();
+
+  let aisleLabel = "all aisles";
+  if (categoryId) {
+    aisleLabel =
+      state.categoryNameById.get(Number(categoryId)) ?? `Aisle #${categoryId}`;
+  }
+
+  const summaryParts = [`Showing ${aisleLabel}`];
+  if (inStockOnly) {
+    summaryParts.push("in stock only");
+  }
+  if (trimmedSearch) {
+    summaryParts.push(`matching "${trimmedSearch}"`);
+  }
+
+  dom.productsActiveSubtitle.textContent = summaryParts.join(" · ");
+}
+
+async function fetchFilteredProducts() {
+  renderProductsSubtitle();
+  dom.productsGrid.innerHTML = `
     <div class="col-span-full py-12 text-center text-sm text-[#848075]">
       Loading catalog...
     </div>
   `;
 
   try {
-    const params = {
-      limit: PRODUCTS_LIMIT,
-      offset: state.products.offset,
+    const queryParams = {
+      limit: PRODUCTS_PER_PAGE,
+      offset: state.productFilters.offset,
+      category_id: state.productFilters.categoryId,
+      search: state.productFilters.searchText.trim(),
+      in_stock: state.productFilters.inStockOnly ? true : undefined,
     };
-    if (state.products.category_id)
-      params.category_id = state.products.category_id;
-    if (state.products.search.trim())
-      params.search = state.products.search.trim();
-    if (state.products.in_stock) params.in_stock = true;
 
-    const products = await apiGet("/products", params);
-    state.lastProducts = products;
-    renderProducts(products);
+    const products = await fetchJsonFromApi("/products", queryParams);
+    state.lastLoadedProducts = products;
+    renderProductsSection(products);
   } catch (error) {
-    console.error(error);
-    els.productsGrid.innerHTML = `
+    console.error("Failed to fetch products:", error);
+    dom.productsGrid.innerHTML = `
       <div class="col-span-full py-10 px-4 text-center text-sm text-[#8c2626] bg-[#f6e2e2]/60 border border-[#8c2626]/20 rounded-2xl">
         Could not reach the API at <code class="font-mono-num">${escapeHtml(API_BASE_URL)}</code>. Start FastAPI and refresh.
       </div>
@@ -266,163 +349,210 @@ async function loadProducts() {
   }
 }
 
-function getStockInfo(product) {
+function getProductStockBadge(product) {
   if (product.is_discontinued) {
     return {
       label: "Discontinued",
-      dot: "bg-[#848075]",
-      text: "text-[#848075]",
+      dotClass: "bg-[#848075]",
+      textClass: "text-[#848075]",
     };
   }
   if (product.stock_quantity === 0) {
     return {
       label: "Out of stock",
-      dot: "bg-[#8c2626]",
-      text: "text-[#8c2626]",
+      dotClass: "bg-[#8c2626]",
+      textClass: "text-[#8c2626]",
     };
   }
   if (product.stock_quantity <= 50) {
     return {
       label: `${product.stock_quantity} left`,
-      dot: "bg-[#85520c]",
-      text: "text-[#85520c]",
+      dotClass: "bg-[#85520c]",
+      textClass: "text-[#85520c]",
     };
   }
   return {
     label: `${product.stock_quantity} in stock`,
-    dot: "bg-[#164e38]",
-    text: "text-[#57544c]",
+    dotClass: "bg-[#164e38]",
+    textClass: "text-[#57544c]",
   };
 }
 
-function renderProducts(products) {
-  els.statProducts.textContent = String(products.length);
+function buildProductDisplayData(product) {
+  const categoryName =
+    state.categoryNameById.get(product.category_id) ??
+    `Aisle #${product.category_id}`;
+  const brand = product.attributes?.brand;
+  const size = product.attributes?.size;
+
+  return {
+    id: product.product_id,
+    sku: product.sku,
+    name: product.name,
+    priceLabel: formatRupees(product.unit_price),
+    metaLine: [categoryName, brand, size]
+      .filter(Boolean)
+      .map(escapeHtml)
+      .join(" · "),
+    imageUrl: product.image_url
+      ? `${API_BASE_URL}${product.image_url}`
+      : PLACEHOLDER_IMAGE,
+    imageAlt: product.image_alt || product.name,
+    opacityClass: product.is_discontinued ? "opacity-75" : "",
+    stock: getProductStockBadge(product),
+  };
+}
+
+function renderProductCardGrid(product) {
+  const item = buildProductDisplayData(product);
+
+  return `
+    <article
+      data-product-id="${escapeHtml(item.id)}"
+      class="product-card p-3 flex flex-col justify-between gap-3 ${item.opacityClass}"
+    >
+      <div class="space-y-3">
+        <div class="relative aspect-[4/3] w-full rounded-[10px] overflow-hidden bg-[#ede8dd]">
+          <img
+            src="${escapeHtml(item.imageUrl)}"
+            alt="${escapeHtml(item.imageAlt)}"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='${escapeHtml(PLACEHOLDER_IMAGE)}';"
+            class="w-full h-full object-cover"
+          />
+          <span class="absolute top-2.5 left-2.5 font-mono-num text-[11px] px-2 py-0.5 rounded-md bg-[#fdfcf9]/92 text-[#1a1916] border border-[rgba(26,25,22,0.1)]">
+            ${escapeHtml(item.sku)}
+          </span>
+        </div>
+
+        <div class="px-1 space-y-1">
+          <p class="text-xs text-[#848075] truncate">${item.metaLine}</p>
+          <h3 class="text-[15px] font-medium text-[#1a1916] leading-snug">
+            ${escapeHtml(item.name)}
+          </h3>
+        </div>
+      </div>
+
+      <div class="px-1 pt-3 border-t border-[rgba(26,25,22,0.08)] flex items-baseline justify-between gap-2">
+        <p class="font-mono-num text-base font-medium text-[#1a1916]">
+          ${escapeHtml(item.priceLabel)}
+        </p>
+        <span class="inline-flex items-center gap-1.5 text-xs ${item.stock.textClass}">
+          <span class="w-1.5 h-1.5 rounded-full ${item.stock.dotClass}" aria-hidden="true"></span>
+          <span class="tabular-nums">${escapeHtml(item.stock.label)}</span>
+        </span>
+      </div>
+    </article>
+  `;
+}
+
+function renderProductCardList(product) {
+  const item = buildProductDisplayData(product);
+
+  return `
+    <article
+      data-product-id="${escapeHtml(item.id)}"
+      class="product-card p-3 flex items-center gap-4 ${item.opacityClass}"
+    >
+      <div class="w-24 aspect-[4/3] rounded-[10px] overflow-hidden bg-[#ede8dd] shrink-0">
+        <img
+          src="${escapeHtml(item.imageUrl)}"
+          alt="${escapeHtml(item.imageAlt)}"
+          loading="lazy"
+          onerror="this.onerror=null;this.src='${escapeHtml(PLACEHOLDER_IMAGE)}';"
+          class="w-full h-full object-cover"
+        />
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 text-[11px] font-mono-num text-[#848075]">
+          <span>${escapeHtml(item.sku)}</span>
+          <span>&middot;</span>
+          <span class="truncate font-sans">${item.metaLine}</span>
+        </div>
+        <h3 class="mt-0.5 text-sm font-medium text-[#1a1916] truncate">
+          ${escapeHtml(item.name)}
+        </h3>
+        <div class="mt-2 flex items-center justify-between gap-3">
+          <span class="font-mono-num text-sm font-medium text-[#1a1916]">
+            ${escapeHtml(item.priceLabel)}
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-xs ${item.stock.textClass}">
+            <span class="w-1.5 h-1.5 rounded-full ${item.stock.dotClass}" aria-hidden="true"></span>
+            <span class="tabular-nums">${escapeHtml(item.stock.label)}</span>
+          </span>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function updateProductsPagination(returnedCount) {
+  if (returnedCount === 0) {
+    dom.productsPageInfo.textContent = "0 products";
+    dom.productsPrevButton.disabled = state.productFilters.offset === 0;
+    dom.productsNextButton.disabled = true;
+    return;
+  }
+
+  const start = state.productFilters.offset + 1;
+  const end = state.productFilters.offset + returnedCount;
+  dom.productsPageInfo.textContent = `Showing ${start}–${end}`;
+  dom.productsPrevButton.disabled = state.productFilters.offset === 0;
+  dom.productsNextButton.disabled = returnedCount < PRODUCTS_PER_PAGE;
+}
+
+function renderProductsSection(products) {
+  dom.statProducts.textContent = String(products.length);
 
   if (state.productsView === "list") {
-    els.productsGrid.className = "grid grid-cols-1 md:grid-cols-2 gap-3";
+    dom.productsGrid.className = "grid grid-cols-1 md:grid-cols-2 gap-3";
   } else {
-    els.productsGrid.className =
+    dom.productsGrid.className =
       "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5";
   }
 
   if (products.length === 0) {
-    els.productsGrid.innerHTML = `
+    dom.productsGrid.innerHTML = `
       <div class="col-span-full py-12 text-center text-sm text-[#848075] bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] rounded-2xl">
         No products match your current filters.
       </div>
     `;
-    els.productsPageInfo.textContent = "0 products";
-    els.productsPrev.disabled = state.products.offset === 0;
-    els.productsNext.disabled = true;
+    updateProductsPagination(0);
     return;
   }
 
-  els.productsGrid.innerHTML = products
-    .map((product) => {
-      const stock = getStockInfo(product);
-      const categoryName =
-        state.categoryNameById.get(product.category_id) ??
-        `Aisle #${product.category_id}`;
-      const brand = product.attributes?.brand;
-      const size = product.attributes?.size;
-      const metaParts = [categoryName, brand, size].filter(Boolean);
-
-      const imgSrc = product.image_url
-        ? `${API_BASE_URL}${product.image_url}`
-        : PLACEHOLDER_IMAGE;
-      const imgAlt = product.image_alt || product.name;
-
-      if (state.productsView === "list") {
-        return `
-          <article
-            data-product-id="${escapeHtml(product.product_id)}"
-            class="product-card p-3 flex items-center gap-4 ${product.is_discontinued ? "opacity-75" : ""}"
-          >
-            <div class="w-24 aspect-[4/3] rounded-[10px] overflow-hidden bg-[#ede8dd] shrink-0">
-              <img
-                src="${escapeHtml(imgSrc)}"
-                alt="${escapeHtml(imgAlt)}"
-                loading="lazy"
-                onerror="this.onerror=null;this.src='${escapeHtml(PLACEHOLDER_IMAGE)}';"
-                class="w-full h-full object-cover"
-              />
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 text-[11px] font-mono-num text-[#848075]">
-                <span>${escapeHtml(product.sku)}</span>
-                <span>&middot;</span>
-                <span class="truncate font-sans">${metaParts.map(escapeHtml).join(" · ")}</span>
-              </div>
-              <h3 class="mt-0.5 text-sm font-medium text-[#1a1916] truncate">
-                ${escapeHtml(product.name)}
-              </h3>
-              <div class="mt-2 flex items-center justify-between gap-3">
-                <span class="font-mono-num text-sm font-medium text-[#1a1916]">
-                  ${escapeHtml(formatPrice(product.unit_price))}
-                </span>
-                <span class="inline-flex items-center gap-1.5 text-xs ${stock.text}">
-                  <span class="w-1.5 h-1.5 rounded-full ${stock.dot}" aria-hidden="true"></span>
-                  <span class="tabular-nums">${escapeHtml(stock.label)}</span>
-                </span>
-              </div>
-            </div>
-          </article>
-        `;
-      }
-
-      return `
-        <article
-          data-product-id="${escapeHtml(product.product_id)}"
-          class="product-card p-3 flex flex-col justify-between gap-3 ${product.is_discontinued ? "opacity-75" : ""}"
-        >
-          <div class="space-y-3">
-            <div class="relative aspect-[4/3] w-full rounded-[10px] overflow-hidden bg-[#ede8dd]">
-              <img
-                src="${escapeHtml(imgSrc)}"
-                alt="${escapeHtml(imgAlt)}"
-                loading="lazy"
-                onerror="this.onerror=null;this.src='${escapeHtml(PLACEHOLDER_IMAGE)}';"
-                class="w-full h-full object-cover"
-              />
-              <span class="absolute top-2.5 left-2.5 font-mono-num text-[11px] px-2 py-0.5 rounded-md bg-[#fdfcf9]/92 text-[#1a1916] border border-[rgba(26,25,22,0.1)]">
-                ${escapeHtml(product.sku)}
-              </span>
-            </div>
-
-            <div class="px-1 space-y-1">
-              <p class="text-xs text-[#848075] truncate">
-                ${metaParts.map(escapeHtml).join(" · ")}
-              </p>
-              <h3 class="text-[15px] font-medium text-[#1a1916] leading-snug">
-                ${escapeHtml(product.name)}
-              </h3>
-            </div>
-          </div>
-
-          <div class="px-1 pt-3 border-t border-[rgba(26,25,22,0.08)] flex items-baseline justify-between gap-2">
-            <p class="font-mono-num text-base font-medium text-[#1a1916]">
-              ${escapeHtml(formatPrice(product.unit_price))}
-            </p>
-            <span class="inline-flex items-center gap-1.5 text-xs ${stock.text}">
-              <span class="w-1.5 h-1.5 rounded-full ${stock.dot}" aria-hidden="true"></span>
-              <span class="tabular-nums">${escapeHtml(stock.label)}</span>
-            </span>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-
-  const start = state.products.offset + 1;
-  const end = state.products.offset + products.length;
-  els.productsPageInfo.textContent = `Showing ${start}–${end}`;
-  els.productsPrev.disabled = state.products.offset === 0;
-  els.productsNext.disabled = products.length < PRODUCTS_LIMIT;
+  const cardRenderer =
+    state.productsView === "list"
+      ? renderProductCardList
+      : renderProductCardGrid;
+  dom.productsGrid.innerHTML = products.map(cardRenderer).join("");
+  updateProductsPagination(products.length);
 }
 
-// 3. ORDERS + DISPATCH SLIP
-async function loadOrders() {
-  els.ordersTableBody.innerHTML = `
+function switchProductsView(viewMode) {
+  state.productsView = viewMode;
+  const isGrid = viewMode === "grid";
+
+  const activeBtnClasses =
+    "px-2.5 h-full rounded-[8px] text-xs font-medium bg-[#fdfcf9] text-[#1a1916] shadow-2xs cursor-pointer transition-colors";
+  const idleBtnClasses =
+    "px-2.5 h-full rounded-[8px] text-xs font-medium text-[#57544c] hover:text-[#1a1916] cursor-pointer transition-colors";
+
+  dom.viewGridButton.setAttribute("aria-pressed", String(isGrid));
+  dom.viewListButton.setAttribute("aria-pressed", String(!isGrid));
+  dom.viewGridButton.className = isGrid ? activeBtnClasses : idleBtnClasses;
+  dom.viewListButton.className = isGrid ? idleBtnClasses : activeBtnClasses;
+
+  // Re-render from cached products without making an extra network request.
+  renderProductsSection(state.lastLoadedProducts);
+}
+
+// ----------------------------------------------------------------------------
+// 6. ORDERS LEDGER & DISPATCH SLIP (GET /orders & GET /orders/{id})
+// ----------------------------------------------------------------------------
+
+async function fetchFilteredOrders() {
+  dom.ordersTableBody.innerHTML = `
     <tr>
       <td colspan="5" class="py-10 text-center text-sm text-[#848075]">
         Loading orders...
@@ -431,33 +561,36 @@ async function loadOrders() {
   `;
 
   try {
-    const params = {
-      limit: ORDERS_LIMIT,
-      offset: state.orders.offset,
+    const queryParams = {
+      limit: ORDERS_PER_PAGE,
+      offset: state.orderFilters.offset,
+      status: state.orderFilters.status,
+      city: state.orderFilters.city.trim(),
+      customer_id: state.orderFilters.customerId,
     };
-    if (state.orders.status) params.status = state.orders.status;
-    if (state.orders.city.trim()) params.city = state.orders.city.trim();
-    if (state.orders.customer_id) params.customer_id = state.orders.customer_id;
 
-    const orders = await apiGet("/orders", params);
+    const orders = await fetchJsonFromApi("/orders", queryParams);
 
-    if (orders.length > 0) {
-      const stillVisible = orders.some(
-        (o) => o.order_id === state.orders.selectedOrderId,
-      );
-      if (!stillVisible) {
-        state.orders.selectedOrderId = orders[0].order_id;
-      }
-      renderOrders(orders);
-      await loadOrderDetail(state.orders.selectedOrderId);
-    } else {
-      state.orders.selectedOrderId = null;
-      renderOrders(orders);
-      renderEmptyOrderDetail();
+    if (orders.length === 0) {
+      state.orderFilters.selectedOrderId = null;
+      renderOrdersTable([]);
+      renderEmptyDispatchSlip();
+      return;
     }
+
+    // Keep the previously selected order if it is still on this page; otherwise select the first row.
+    const isSelectedStillVisible = orders.some(
+      (order) => order.order_id === state.orderFilters.selectedOrderId,
+    );
+    if (!isSelectedStillVisible) {
+      state.orderFilters.selectedOrderId = orders[0].order_id;
+    }
+
+    renderOrdersTable(orders);
+    await fetchOrderDetail(state.orderFilters.selectedOrderId);
   } catch (error) {
-    console.error(error);
-    els.ordersTableBody.innerHTML = `
+    console.error("Failed to fetch orders:", error);
+    dom.ordersTableBody.innerHTML = `
       <tr>
         <td colspan="5" class="py-8 text-center text-sm text-[#8c2626] bg-[#f6e2e2]/50">
           Could not load orders from <code class="font-mono-num">${escapeHtml(API_BASE_URL)}/orders</code>.
@@ -467,37 +600,54 @@ async function loadOrders() {
   }
 }
 
-function renderOrders(orders) {
-  els.statOrders.textContent = String(orders.length);
+function updateOrdersPagination(returnedCount) {
+  if (returnedCount === 0) {
+    dom.ordersPageInfo.textContent = "0 orders";
+    dom.ordersPrevButton.disabled = state.orderFilters.offset === 0;
+    dom.ordersNextButton.disabled = true;
+    return;
+  }
+
+  const start = state.orderFilters.offset + 1;
+  const end = state.orderFilters.offset + returnedCount;
+  dom.ordersPageInfo.textContent = `Showing ${start}–${end}`;
+  dom.ordersPrevButton.disabled = state.orderFilters.offset === 0;
+  dom.ordersNextButton.disabled = returnedCount < ORDERS_PER_PAGE;
+}
+
+function renderOrdersTable(orders) {
+  dom.statOrders.textContent = String(orders.length);
 
   if (orders.length === 0) {
-    els.ordersTableBody.innerHTML = `
+    dom.ordersTableBody.innerHTML = `
       <tr>
         <td colspan="5" class="py-10 text-center text-sm text-[#848075]">
           No orders match your current filters.
         </td>
       </tr>
     `;
-    els.ordersPageInfo.textContent = "0 orders";
-    els.ordersPrev.disabled = state.orders.offset === 0;
-    els.ordersNext.disabled = true;
+    updateOrdersPagination(0);
     return;
   }
 
-  els.ordersTableBody.innerHTML = orders
+  dom.ordersTableBody.innerHTML = orders
     .map((order) => {
       const deliveryFee = Number(order.delivery_fee ?? 0);
-      const deliveryLabel =
-        deliveryFee === 0 ? "Free" : formatPrice(deliveryFee);
-      const deliveryClass =
-        deliveryFee === 0 ? "text-[#164e38]" : "text-[#57544c]";
-      const isSelected = order.order_id === state.orders.selectedOrderId;
+      const isFreeDelivery = deliveryFee === 0;
+      const deliveryLabel = isFreeDelivery ? "Free" : formatRupees(deliveryFee);
+      const deliveryClass = isFreeDelivery
+        ? "text-[#164e38]"
+        : "text-[#57544c]";
+      const selectedClass =
+        order.order_id === state.orderFilters.selectedOrderId
+          ? "is-selected"
+          : "";
 
       return `
         <tr
           data-order-id="${escapeHtml(order.order_id)}"
           tabindex="0"
-          class="order-row ${isSelected ? "is-selected" : ""}"
+          class="order-row ${selectedClass}"
         >
           <td class="py-3.5 px-4 font-mono-num text-xs font-medium text-[#1a1916]">
             #${escapeHtml(order.order_id)}
@@ -508,11 +658,11 @@ function renderOrders(orders) {
           </td>
           <td class="py-3.5 px-4">
             <span class="status-badge status-${escapeHtml(order.status)}">
-              ${escapeHtml(formatStatusLabel(order.status))}
+              ${escapeHtml(formatOrderStatusLabel(order.status))}
             </span>
           </td>
           <td class="py-3.5 px-4 font-mono-num text-xs text-[#57544c] whitespace-nowrap">
-            ${escapeHtml(formatDateTime(order.ordered_at))}
+            ${escapeHtml(formatOrderTimestamp(order.ordered_at))}
           </td>
           <td class="py-3.5 px-4 text-right font-mono-num text-xs font-medium ${deliveryClass} whitespace-nowrap">
             ${escapeHtml(deliveryLabel)}
@@ -522,214 +672,231 @@ function renderOrders(orders) {
     })
     .join("");
 
-  const start = state.orders.offset + 1;
-  const end = state.orders.offset + orders.length;
-  els.ordersPageInfo.textContent = `Showing ${start}–${end}`;
-  els.ordersPrev.disabled = state.orders.offset === 0;
-  els.ordersNext.disabled = orders.length < ORDERS_LIMIT;
+  updateOrdersPagination(orders.length);
 }
 
 function highlightSelectedOrderRow(orderId) {
-  els.ordersTableBody.querySelectorAll("tr[data-order-id]").forEach((row) => {
-    const isMatch = Number(row.dataset.orderId) === orderId;
-    row.classList.toggle("is-selected", isMatch);
+  const rows = dom.ordersTableBody.querySelectorAll("tr[data-order-id]");
+  rows.forEach((row) => {
+    const isSelected = Number(row.dataset.orderId) === orderId;
+    row.classList.toggle("is-selected", isSelected);
   });
 }
 
-async function loadOrderDetail(orderId) {
-  state.orders.selectedOrderId = orderId;
+async function fetchOrderDetail(orderId) {
+  state.orderFilters.selectedOrderId = orderId;
   highlightSelectedOrderRow(orderId);
 
-  els.orderDetailTitle.textContent = `Order #${orderId}`;
-  els.orderDetailItems.innerHTML = `<li class="py-4 text-xs text-[#848075]">Loading items...</li>`;
+  dom.orderDetailTitle.textContent = `Order #${orderId}`;
+  dom.orderDetailItems.innerHTML = `<li class="py-4 text-xs text-[#848075]">Loading items...</li>`;
 
   try {
-    const order = await apiGet(`/orders/${orderId}`);
-    const deliveryFee = Number(order.delivery_fee ?? 0);
-    const itemsTotal = Number(order.items_total ?? 0);
-    const grandTotal = itemsTotal + deliveryFee;
-
-    els.orderDetailTitle.textContent = `Order #${order.order_id}`;
-    els.orderDetailCustomer.textContent = `${order.customer_name} (#${order.customer_id})`;
-    els.orderDetailMeta.innerHTML = `
-      Ordered ${escapeHtml(formatDateTime(order.ordered_at))}
-      ${order.delivered_at ? `<br />Delivered ${escapeHtml(formatDateTime(order.delivered_at))}` : ""}
-    `;
-
-    els.orderDetailStatus.className = `status-badge status-${order.status}`;
-    els.orderDetailStatus.textContent = formatStatusLabel(order.status);
-
-    els.orderDetailItems.innerHTML = order.items
-      .map(
-        (item) => `
-          <li class="py-2.5 flex items-baseline justify-between gap-4">
-            <div class="min-w-0">
-              <p class="font-medium text-[#1a1916] leading-snug">${escapeHtml(item.product_name)}</p>
-              <p class="font-mono-num text-xs text-[#848075]">
-                ${escapeHtml(item.quantity)} &times; ${escapeHtml(formatPrice(item.unit_price))}
-              </p>
-            </div>
-            <p class="font-mono-num text-sm font-medium text-[#1a1916] shrink-0">
-              ${escapeHtml(formatPrice(item.line_total))}
-            </p>
-          </li>
-        `,
-      )
-      .join("");
-
-    els.orderDetailTotal.textContent = formatPrice(itemsTotal);
-    els.orderDetailDelivery.textContent =
-      deliveryFee === 0 ? "Free" : formatPrice(deliveryFee);
-    els.orderDetailGrandTotal.textContent = formatPrice(grandTotal);
+    const orderDetail = await fetchJsonFromApi(`/orders/${orderId}`);
+    renderOrderDispatchSlip(orderDetail);
   } catch (error) {
-    console.error(error);
-    els.orderDetailItems.innerHTML = `
-      <li class="py-3 text-sm text-[#8c2626]">Could not load line items for order #${escapeHtml(orderId)}.</li>
+    console.error(`Failed to load order #${orderId}:`, error);
+    dom.orderDetailItems.innerHTML = `
+      <li class="py-3 text-sm text-[#8c2626]">
+        Could not load line items for order #${escapeHtml(orderId)}.
+      </li>
     `;
   }
 }
 
-function renderEmptyOrderDetail() {
-  els.orderDetailTitle.textContent = "No order selected";
-  els.orderDetailCustomer.textContent = "—";
-  els.orderDetailMeta.textContent = "Adjust filters to inspect an order.";
-  els.orderDetailStatus.className = "status-badge bg-[#ede8dd] text-[#57544c]";
-  els.orderDetailStatus.textContent = "—";
-  els.orderDetailItems.innerHTML = "";
-  els.orderDetailTotal.textContent = "Rs. 0";
-  els.orderDetailDelivery.textContent = "—";
-  els.orderDetailGrandTotal.textContent = "Rs. 0";
+function renderOrderDispatchSlip(order) {
+  const deliveryFee = Number(order.delivery_fee ?? 0);
+  const itemsTotal = Number(order.items_total ?? 0);
+  const grandTotal = itemsTotal + deliveryFee;
+
+  dom.orderDetailTitle.textContent = `Order #${order.order_id}`;
+  dom.orderDetailCustomer.textContent = `${order.customer_name} (#${order.customer_id})`;
+
+  const orderedLine = `Ordered ${escapeHtml(formatOrderTimestamp(order.ordered_at))}`;
+  const deliveredLine = order.delivered_at
+    ? `<br />Delivered ${escapeHtml(formatOrderTimestamp(order.delivered_at))}`
+    : "";
+  dom.orderDetailMeta.innerHTML = orderedLine + deliveredLine;
+
+  dom.orderDetailStatus.className = `status-badge status-${order.status}`;
+  dom.orderDetailStatus.textContent = formatOrderStatusLabel(order.status);
+
+  dom.orderDetailItems.innerHTML = order.items
+    .map(
+      (item) => `
+        <li class="py-2.5 flex items-baseline justify-between gap-4">
+          <div class="min-w-0">
+            <p class="font-medium text-[#1a1916] leading-snug">${escapeHtml(item.product_name)}</p>
+            <p class="font-mono-num text-xs text-[#848075]">
+              ${escapeHtml(item.quantity)} &times; ${escapeHtml(formatRupees(item.unit_price))}
+            </p>
+          </div>
+          <p class="font-mono-num text-sm font-medium text-[#1a1916] shrink-0">
+            ${escapeHtml(formatRupees(item.line_total))}
+          </p>
+        </li>
+      `,
+    )
+    .join("");
+
+  dom.orderDetailTotal.textContent = formatRupees(itemsTotal);
+  dom.orderDetailDelivery.textContent =
+    deliveryFee === 0 ? "Free" : formatRupees(deliveryFee);
+  dom.orderDetailGrandTotal.textContent = formatRupees(grandTotal);
 }
 
-// Event listeners
-function bindEvents() {
-  // Aisle cards click -> filter products
-  els.categoriesList.addEventListener("click", (event) => {
-    const btn = event.target.closest("button[data-category-id]");
-    if (!btn) return;
-    state.products.category_id = btn.dataset.categoryId ?? "";
-    state.products.offset = 0;
-    els.productCategoryFilter.value = state.products.category_id;
-    renderCategoryCards();
-    loadProducts();
+function renderEmptyDispatchSlip() {
+  dom.orderDetailTitle.textContent = "No order selected";
+  dom.orderDetailCustomer.textContent = "—";
+  dom.orderDetailMeta.textContent = "Adjust filters to inspect an order.";
+  dom.orderDetailStatus.className = "status-badge bg-[#ede8dd] text-[#57544c]";
+  dom.orderDetailStatus.textContent = "—";
+  dom.orderDetailItems.innerHTML = "";
+  dom.orderDetailTotal.textContent = "Rs. 0";
+  dom.orderDetailDelivery.textContent = "—";
+  dom.orderDetailGrandTotal.textContent = "Rs. 0";
+}
+
+// ----------------------------------------------------------------------------
+// 7. EVENT LISTENERS
+// ----------------------------------------------------------------------------
+
+function attachEventListeners() {
+  // WHY Event Delegation: Category cards are dynamically re-rendered via `.innerHTML`.
+  // Attaching ONE click listener to the parent `#categories-list` and using
+  // `event.target.closest(...)` keeps clicks working without re-binding listeners.
+  dom.categoriesList.addEventListener("click", (event) => {
+    const clickedCard = event.target.closest("button[data-category-id]");
+    if (!clickedCard) {
+      return;
+    }
+    const categoryId = clickedCard.dataset.categoryId ?? "";
+    selectCategoryAisle(categoryId);
   });
 
-  // Product filters
-  els.productsFilterForm.addEventListener("submit", (e) => e.preventDefault());
-
-  els.productCategoryFilter.addEventListener("change", () => {
-    state.products.category_id = els.productCategoryFilter.value;
-    state.products.offset = 0;
-    renderCategoryCards();
-    loadProducts();
-  });
-
-  els.productInStockFilter.addEventListener("change", () => {
-    state.products.in_stock = els.productInStockFilter.checked;
-    state.products.offset = 0;
-    loadProducts();
-  });
-
-  els.productSearch.addEventListener(
-    "input",
-    debounce(() => {
-      state.products.search = els.productSearch.value;
-      state.products.offset = 0;
-      loadProducts();
-    }, 250),
+  // Prevent browser page reload if the user presses Enter inside a filter form.
+  dom.productsFilterForm.addEventListener("submit", (event) =>
+    event.preventDefault(),
+  );
+  dom.ordersFilterForm.addEventListener("submit", (event) =>
+    event.preventDefault(),
   );
 
-  // Grid / List view toggle
-  function setView(view) {
-    state.productsView = view;
-    const isGrid = view === "grid";
-    els.viewGridBtn.setAttribute("aria-pressed", String(isGrid));
-    els.viewListBtn.setAttribute("aria-pressed", String(!isGrid));
-    els.viewGridBtn.className = isGrid
-      ? "px-2.5 h-full rounded-[8px] text-xs font-medium bg-[#fdfcf9] text-[#1a1916] shadow-2xs cursor-pointer transition-colors"
-      : "px-2.5 h-full rounded-[8px] text-xs font-medium text-[#57544c] hover:text-[#1a1916] cursor-pointer transition-colors";
-    els.viewListBtn.className = !isGrid
-      ? "px-2.5 h-full rounded-[8px] text-xs font-medium bg-[#fdfcf9] text-[#1a1916] shadow-2xs cursor-pointer transition-colors"
-      : "px-2.5 h-full rounded-[8px] text-xs font-medium text-[#57544c] hover:text-[#1a1916] cursor-pointer transition-colors";
-    renderProducts(state.lastProducts);
-  }
-
-  els.viewGridBtn.addEventListener("click", () => setView("grid"));
-  els.viewListBtn.addEventListener("click", () => setView("list"));
-
-  // Products pagination
-  els.productsPrev.addEventListener("click", () => {
-    state.products.offset = Math.max(0, state.products.offset - PRODUCTS_LIMIT);
-    loadProducts();
+  // Product filters
+  dom.productCategorySelect.addEventListener("change", () => {
+    selectCategoryAisle(dom.productCategorySelect.value);
   });
 
-  els.productsNext.addEventListener("click", () => {
-    state.products.offset += PRODUCTS_LIMIT;
-    loadProducts();
+  dom.productInStockCheckbox.addEventListener("change", () => {
+    state.productFilters.inStockOnly = dom.productInStockCheckbox.checked;
+    state.productFilters.offset = 0;
+    fetchFilteredProducts();
+  });
+
+  const handleProductSearchInput = debounce(() => {
+    state.productFilters.searchText = dom.productSearchInput.value;
+    state.productFilters.offset = 0;
+    fetchFilteredProducts();
+  }, 250);
+  dom.productSearchInput.addEventListener("input", handleProductSearchInput);
+
+  // Grid / List switcher
+  dom.viewGridButton.addEventListener("click", () =>
+    switchProductsView("grid"),
+  );
+  dom.viewListButton.addEventListener("click", () =>
+    switchProductsView("list"),
+  );
+
+  // Product pagination
+  dom.productsPrevButton.addEventListener("click", () => {
+    state.productFilters.offset = Math.max(
+      0,
+      state.productFilters.offset - PRODUCTS_PER_PAGE,
+    );
+    fetchFilteredProducts();
+  });
+
+  dom.productsNextButton.addEventListener("click", () => {
+    state.productFilters.offset += PRODUCTS_PER_PAGE;
+    fetchFilteredProducts();
   });
 
   // Order filters
-  els.ordersFilterForm.addEventListener("submit", (e) => e.preventDefault());
-
-  els.orderStatusFilter.addEventListener("change", () => {
-    state.orders.status = els.orderStatusFilter.value;
-    state.orders.offset = 0;
-    loadOrders();
+  dom.orderStatusSelect.addEventListener("change", () => {
+    state.orderFilters.status = dom.orderStatusSelect.value;
+    state.orderFilters.offset = 0;
+    fetchFilteredOrders();
   });
 
   const handleOrderTextFilter = debounce(() => {
-    state.orders.city = els.orderCityFilter.value;
-    state.orders.customer_id = els.orderCustomerFilter.value;
-    state.orders.offset = 0;
-    loadOrders();
+    state.orderFilters.city = dom.orderCityInput.value;
+    state.orderFilters.customerId = dom.orderCustomerInput.value;
+    state.orderFilters.offset = 0;
+    fetchFilteredOrders();
   }, 300);
+  dom.orderCityInput.addEventListener("input", handleOrderTextFilter);
+  dom.orderCustomerInput.addEventListener("input", handleOrderTextFilter);
 
-  els.orderCityFilter.addEventListener("input", handleOrderTextFilter);
-  els.orderCustomerFilter.addEventListener("input", handleOrderTextFilter);
-
-  // Orders pagination
-  els.ordersPrev.addEventListener("click", () => {
-    state.orders.offset = Math.max(0, state.orders.offset - ORDERS_LIMIT);
-    loadOrders();
+  // Order pagination
+  dom.ordersPrevButton.addEventListener("click", () => {
+    state.orderFilters.offset = Math.max(
+      0,
+      state.orderFilters.offset - ORDERS_PER_PAGE,
+    );
+    fetchFilteredOrders();
   });
 
-  els.ordersNext.addEventListener("click", () => {
-    state.orders.offset += ORDERS_LIMIT;
-    loadOrders();
+  dom.ordersNextButton.addEventListener("click", () => {
+    state.orderFilters.offset += ORDERS_PER_PAGE;
+    fetchFilteredOrders();
   });
 
-  // Clicking or pressing Enter on any order row loads its Dispatch Slip
-  els.ordersTableBody.addEventListener("click", (event) => {
-    const row = event.target.closest("tr[data-order-id]");
-    if (!row) return;
-    const orderId = Number(row.dataset.orderId);
-    if (!Number.isNaN(orderId)) {
-      loadOrderDetail(orderId);
+  // WHY Event Delegation on table body: Handles clicks (and keyboard Enter/Space)
+  // for all dynamically rendered order rows through one parent listener.
+  function selectOrderFromEvent(event) {
+    const clickedRow = event.target.closest("tr[data-order-id]");
+    if (!clickedRow) {
+      return;
     }
-  });
+    const orderId = Number(clickedRow.dataset.orderId);
+    if (!Number.isNaN(orderId)) {
+      fetchOrderDetail(orderId);
+    }
+  }
 
-  els.ordersTableBody.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const row = event.target.closest("tr[data-order-id]");
-    if (!row) return;
+  dom.ordersTableBody.addEventListener("click", selectOrderFromEvent);
+  dom.ordersTableBody.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
     event.preventDefault();
-    const orderId = Number(row.dataset.orderId);
-    if (!Number.isNaN(orderId)) {
-      loadOrderDetail(orderId);
-    }
+    selectOrderFromEvent(event);
   });
 }
 
-// Initialize app
+// ----------------------------------------------------------------------------
+// 8. ENTRY POINT (init)
+// ----------------------------------------------------------------------------
+// Execution Flow on Page Load:
+//   Step 1 -> Attach all UI event listeners (`attachEventListeners`)
+//   Step 2 -> Fetch `/categories` first so `state.categoryNameById` is ready
+//   Step 3 -> Mark header badge as "API Connected"
+//   Step 4 -> Fetch `/products` and `/orders` in parallel (`Promise.all`)
+//   Step 5 -> Inside `fetchFilteredOrders`, auto-load `/orders/{id}` for row #1
+// ----------------------------------------------------------------------------
 async function init() {
-  bindEvents();
+  attachEventListeners();
+
   try {
-    await loadCategories();
-    setApiStatus(true, "API Connected");
-    await Promise.all([loadProducts(), loadOrders()]);
+    await fetchAndRenderCategories();
+    renderApiStatusBadge(true, "API Connected");
+
+    // WHY Promise.all: Products and Orders do not depend on each other, so
+    // running both requests at the same time cuts initial page load time in half.
+    await Promise.all([fetchFilteredProducts(), fetchFilteredOrders()]);
   } catch (error) {
     console.error("Failed to connect to Noor Foods API:", error);
-    setApiStatus(false, "API Offline");
+    renderApiStatusBadge(false, "API Offline");
   }
 }
 
