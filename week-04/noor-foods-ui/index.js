@@ -151,7 +151,7 @@ async function loadCategories() {
   const categories = await apiGet("/categories");
   state.categories = categories;
   state.categoryNameById = new Map(
-    categories.map((cat) => [cat.category_id, cat.name])
+    categories.map((cat) => [cat.category_id, cat.name]),
   );
 
   els.statCategories.textContent = String(categories.length);
@@ -214,7 +214,7 @@ function renderCategorySelect() {
     `<option value="">All aisles</option>`,
     ...state.categories.map(
       (cat) =>
-        `<option value="${escapeHtml(cat.category_id)}">${escapeHtml(cat.name)}</option>`
+        `<option value="${escapeHtml(cat.category_id)}">${escapeHtml(cat.name)}</option>`,
     ),
   ];
   els.productCategoryFilter.innerHTML = options.join("");
@@ -224,11 +224,12 @@ function renderCategorySelect() {
 function updateProductsSubtitle() {
   const catId = state.products.category_id;
   const catName = catId
-    ? state.categoryNameById.get(Number(catId)) ?? `Aisle #${catId}`
+    ? (state.categoryNameById.get(Number(catId)) ?? `Aisle #${catId}`)
     : "all aisles";
   const parts = [`Showing ${catName}`];
   if (state.products.in_stock) parts.push("in stock only");
-  if (state.products.search.trim()) parts.push(`matching "${state.products.search.trim()}"`);
+  if (state.products.search.trim())
+    parts.push(`matching "${state.products.search.trim()}"`);
   els.productsActiveSubtitle.textContent = parts.join(" · ");
 }
 
@@ -246,8 +247,10 @@ async function loadProducts() {
       limit: PRODUCTS_LIMIT,
       offset: state.products.offset,
     };
-    if (state.products.category_id) params.category_id = state.products.category_id;
-    if (state.products.search.trim()) params.search = state.products.search.trim();
+    if (state.products.category_id)
+      params.category_id = state.products.category_id;
+    if (state.products.search.trim())
+      params.search = state.products.search.trim();
     if (state.products.in_stock) params.in_stock = true;
 
     const products = await apiGet("/products", params);
@@ -265,15 +268,31 @@ async function loadProducts() {
 
 function getStockInfo(product) {
   if (product.is_discontinued) {
-    return { label: "Discontinued", dot: "bg-[#848075]", text: "text-[#848075]" };
+    return {
+      label: "Discontinued",
+      dot: "bg-[#848075]",
+      text: "text-[#848075]",
+    };
   }
   if (product.stock_quantity === 0) {
-    return { label: "Out of stock", dot: "bg-[#8c2626]", text: "text-[#8c2626]" };
+    return {
+      label: "Out of stock",
+      dot: "bg-[#8c2626]",
+      text: "text-[#8c2626]",
+    };
   }
   if (product.stock_quantity <= 50) {
-    return { label: `${product.stock_quantity} left`, dot: "bg-[#85520c]", text: "text-[#85520c]" };
+    return {
+      label: `${product.stock_quantity} left`,
+      dot: "bg-[#85520c]",
+      text: "text-[#85520c]",
+    };
   }
-  return { label: `${product.stock_quantity} in stock`, dot: "bg-[#164e38]", text: "text-[#57544c]" };
+  return {
+    label: `${product.stock_quantity} in stock`,
+    dot: "bg-[#164e38]",
+    text: "text-[#57544c]",
+  };
 }
 
 function renderProducts(products) {
@@ -282,7 +301,8 @@ function renderProducts(products) {
   if (state.productsView === "list") {
     els.productsGrid.className = "grid grid-cols-1 md:grid-cols-2 gap-3";
   } else {
-    els.productsGrid.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5";
+    els.productsGrid.className =
+      "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5";
   }
 
   if (products.length === 0) {
@@ -423,7 +443,7 @@ async function loadOrders() {
 
     if (orders.length > 0) {
       const stillVisible = orders.some(
-        (o) => o.order_id === state.orders.selectedOrderId
+        (o) => o.order_id === state.orders.selectedOrderId,
       );
       if (!stillVisible) {
         state.orders.selectedOrderId = orders[0].order_id;
@@ -467,8 +487,10 @@ function renderOrders(orders) {
   els.ordersTableBody.innerHTML = orders
     .map((order) => {
       const deliveryFee = Number(order.delivery_fee ?? 0);
-      const deliveryLabel = deliveryFee === 0 ? "Free" : formatPrice(deliveryFee);
-      const deliveryClass = deliveryFee === 0 ? "text-[#164e38]" : "text-[#57544c]";
+      const deliveryLabel =
+        deliveryFee === 0 ? "Free" : formatPrice(deliveryFee);
+      const deliveryClass =
+        deliveryFee === 0 ? "text-[#164e38]" : "text-[#57544c]";
       const isSelected = order.order_id === state.orders.selectedOrderId;
 
       return `
@@ -551,7 +573,7 @@ async function loadOrderDetail(orderId) {
               ${escapeHtml(formatPrice(item.line_total))}
             </p>
           </li>
-        `
+        `,
       )
       .join("");
 
@@ -614,7 +636,7 @@ function bindEvents() {
       state.products.search = els.productSearch.value;
       state.products.offset = 0;
       loadProducts();
-    }, 250)
+    }, 250),
   );
 
   // Grid / List view toggle
