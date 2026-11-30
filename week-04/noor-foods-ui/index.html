@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Noor Foods — Store Operations</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./index.js" defer></script>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <!-- Top Navigation -->
+    <header
+      class="sticky top-0 z-30 border-b border-[#e6dfd5] bg-[#faf8f5]/90 backdrop-blur-md"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
+      >
+        <a href="#" class="flex items-center gap-3">
+          <span
+            class="w-9 h-9 rounded-lg bg-[#166534] text-white flex items-center justify-center font-display text-xl leading-none shadow-xs"
+            aria-hidden="true"
+          >
+            N
+          </span>
+          <div>
+            <span
+              class="font-display text-2xl tracking-tight text-stone-900 leading-none block"
+            >
+              Noor Foods
+            </span>
+            <span class="text-[11px] font-medium text-stone-500 tracking-wide">
+              Grocery Operations
+            </span>
+          </div>
+        </a>
+
+        <nav
+          aria-label="Primary sections"
+          class="hidden md:flex items-center gap-1"
+        >
+          <a
+            href="#categories-section"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-[#f3efe8] hover:text-stone-900 transition-colors"
+          >
+            Categories
+          </a>
+          <a
+            href="#products-section"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-[#f3efe8] hover:text-stone-900 transition-colors"
+          >
+            Products
+          </a>
+          <a
+            href="#orders-section"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium text-stone-700 hover:bg-[#f3efe8] hover:text-stone-900 transition-colors"
+          >
+            Orders
+          </a>
+        </nav>
+
+        <div
+          id="api-status"
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#e6dfd5] text-xs font-medium text-stone-600"
+        >
+          <span
+            class="w-2 h-2 rounded-full bg-amber-500"
+            aria-hidden="true"
+          ></span>
+          <span>Static Preview</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main
+      class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12"
+    >
+      <!-- Page Intro & Summary Stats -->
+      <section aria-labelledby="overview-heading" class="space-y-6">
+        <div
+          class="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+        >
+          <div>
+            <h1
+              id="overview-heading"
+              class="font-display text-4xl sm:text-5xl text-stone-900 tracking-tight"
+            >
+              Catalog &amp; Order Overview
+            </h1>
+            <p class="mt-2 text-sm sm:text-base text-stone-600 max-w-2xl">
+              Browse grocery categories, check live product pricing and stock
+              levels, and track customer orders across Pakistan.
+            </p>
+          </div>
+          <div class="flex md:hidden items-center gap-2 text-xs font-medium">
+            <a
+              href="#categories-section"
+              class="px-3 py-1.5 rounded-lg bg-white border border-[#e6dfd5] text-stone-700"
+              >Categories</a
+            >
+            <a
+              href="#products-section"
+              class="px-3 py-1.5 rounded-lg bg-white border border-[#e6dfd5] text-stone-700"
+              >Products</a
+            >
+            <a
+              href="#orders-section"
+              class="px-3 py-1.5 rounded-lg bg-white border border-[#e6dfd5] text-stone-700"
+              >Orders</a
+            >
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div
+            class="bg-white border border-[#e6dfd5] rounded-xl p-5 flex items-center justify-between"
+          >
+            <div>
+              <p class="text-xs font-medium text-stone-500">Categories</p>
+              <p
+                id="stat-categories"
+                class="mt-1 text-2xl font-bold text-stone-900 tabular-nums"
+              >
+                11
+              </p>
+            </div>
+            <div
+              class="w-10 h-10 rounded-lg bg-[#f3efe8] text-[#166534] flex items-center justify-center"
+              aria-hidden="true"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4 6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Zm10 0a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V6ZM4 16a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2Zm10 0a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-2Z"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div
+            class="bg-white border border-[#e6dfd5] rounded-xl p-5 flex items-center justify-between"
+          >
+            <div>
+              <p class="text-xs font-medium text-stone-500">Products Listed</p>
+              <p
+                id="stat-products"
+                class="mt-1 text-2xl font-bold text-stone-900 tabular-nums"
+              >
+                60
+              </p>
+            </div>
+            <div
+              class="w-10 h-10 rounded-lg bg-[#f3efe8] text-[#166534] flex items-center justify-center"
+              aria-hidden="true"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div
+            class="bg-white border border-[#e6dfd5] rounded-xl p-5 flex items-center justify-between"
+          >
+            <div>
+              <p class="text-xs font-medium text-stone-500">
+                Recent Orders Shown
+              </p>
+              <p
+                id="stat-orders"
+                class="mt-1 text-2xl font-bold text-stone-900 tabular-nums"
+              >
+                5
+              </p>
+            </div>
+            <div
+              class="w-10 h-10 rounded-lg bg-[#f3efe8] text-[#166534] flex items-center justify-center"
+              aria-hidden="true"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. CATEGORIES SECTION -->
+      <section
+        id="categories-section"
+        aria-labelledby="categories-heading"
+        class="scroll-mt-24 space-y-4"
+      >
+        <div
+          class="flex flex-col sm:flex-row sm:items-end justify-between gap-2"
+        >
+          <div>
+            <h2
+              id="categories-heading"
+              class="text-xl font-bold text-stone-900 tracking-tight"
+            >
+              Categories
+            </h2>
+            <p class="text-sm text-stone-500">
+              Select a category to filter products once connected to
+              <code class="text-xs bg-[#f3efe8] px-1.5 py-0.5 rounded"
+                >GET /categories</code
+              >.
+            </p>
+          </div>
+          <span
+            id="categories-count-label"
+            class="text-xs font-medium text-stone-500 tabular-nums"
+          >
+            11 categories
+          </span>
+        </div>
+
+        <div
+          id="categories-list"
+          class="flex flex-wrap gap-2.5"
+          role="group"
+          aria-label="Product categories"
+        >
+          <button
+            type="button"
+            data-category-id=""
+            aria-pressed="true"
+            class="category-pill is-active px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-sm font-medium cursor-pointer"
+          >
+            All Categories
+          </button>
+          <button
+            type="button"
+            data-category-id="1"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Rice
+          </button>
+          <button
+            type="button"
+            data-category-id="2"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Flour
+          </button>
+          <button
+            type="button"
+            data-category-id="3"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Cooking oil
+          </button>
+          <button
+            type="button"
+            data-category-id="4"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Spices
+          </button>
+          <button
+            type="button"
+            data-category-id="5"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Lentils
+          </button>
+          <button
+            type="button"
+            data-category-id="6"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Tea
+          </button>
+          <button
+            type="button"
+            data-category-id="7"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Dairy
+          </button>
+          <button
+            type="button"
+            data-category-id="8"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Snacks
+          </button>
+          <button
+            type="button"
+            data-category-id="9"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Beverages
+          </button>
+          <button
+            type="button"
+            data-category-id="10"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Household
+          </button>
+          <button
+            type="button"
+            data-category-id="11"
+            aria-pressed="false"
+            class="category-pill px-4 py-2 rounded-full border border-[#e6dfd5] bg-white text-stone-700 text-sm font-medium cursor-pointer"
+          >
+            Frozen food
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. PRODUCTS SECTION -->
+      <section
+        id="products-section"
+        aria-labelledby="products-heading"
+        class="scroll-mt-24 space-y-5"
+      >
+        <div
+          class="flex flex-col lg:flex-row lg:items-end justify-between gap-4"
+        >
+          <div>
+            <h2
+              id="products-heading"
+              class="text-xl font-bold text-stone-900 tracking-tight"
+            >
+              Products
+            </h2>
+            <p class="text-sm text-stone-500">
+              Pricing in PKR and current warehouse inventory from
+              <code class="text-xs bg-[#f3efe8] px-1.5 py-0.5 rounded"
+                >GET /products</code
+              >.
+            </p>
+          </div>
+
+          <!-- Filter controls mapped to GET /products query params -->
+          <form
+            id="products-filter-form"
+            class="flex flex-wrap items-center gap-2.5"
+          >
+            <div class="relative flex-1 sm:flex-initial">
+              <label for="product-search" class="sr-only"
+                >Search products</label
+              >
+              <input
+                id="product-search"
+                name="search"
+                type="search"
+                placeholder="Search name or SKU..."
+                class="w-full sm:w-56 pl-9 pr-3 py-2 text-sm bg-white border border-[#e6dfd5] rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/15"
+              />
+              <svg
+                class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"
+                />
+              </svg>
+            </div>
+
+            <label for="product-category-filter" class="sr-only"
+              >Filter by category</label
+            >
+            <select
+              id="product-category-filter"
+              name="category_id"
+              class="px-3 py-2 text-sm bg-white border border-[#e6dfd5] rounded-lg text-stone-700 focus:outline-none focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/15"
+            >
+              <option value="">All Categories</option>
+              <option value="1">Rice</option>
+              <option value="2">Flour</option>
+              <option value="3">Cooking oil</option>
+              <option value="4">Spices</option>
+              <option value="5">Lentils</option>
+              <option value="6">Tea</option>
+              <option value="7">Dairy</option>
+              <option value="8">Snacks</option>
+              <option value="9">Beverages</option>
+              <option value="10">Household</option>
+              <option value="11">Frozen food</option>
+            </select>
+
+            <label
+              class="inline-flex items-center gap-2 px-3 py-2 text-sm bg-white border border-[#e6dfd5] rounded-lg text-stone-700 cursor-pointer select-none"
+            >
+              <input
+                id="product-in-stock-filter"
+                name="in_stock"
+                type="checkbox"
+                class="rounded border-stone-300 text-[#166534] focus:ring-[#166534]"
+              />
+              <span>In stock only</span>
+            </label>
+          </form>
+        </div>
+
+        <!-- Product Cards Grid -->
+        <div
+          id="products-grid"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
+          <!-- Sample Card 1 -->
+          <article
+            data-product-id="1"
+            class="product-card bg-white border border-[#e6dfd5] rounded-xl p-5 flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="text-xs font-mono font-semibold text-stone-500 bg-[#f3efe8] px-2 py-0.5 rounded"
+                >
+                  RIC-001
+                </span>
+                <span
+                  class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700"
+                >
+                  In stock
+                </span>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-stone-900 leading-snug">
+                  Sunehri sella basmati rice 5 kg
+                </h3>
+                <p class="mt-1 text-xs text-stone-500">
+                  Rice &middot; Sunehri &middot; 5 kg
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="pt-3 border-t border-[#f0ebe3] flex items-end justify-between"
+            >
+              <div>
+                <p class="text-[11px] text-stone-400">Unit price</p>
+                <p class="text-lg font-bold text-stone-900 tabular-nums">
+                  Rs. 2,450.00
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] text-stone-400">Stock</p>
+                <p class="text-sm font-semibold text-stone-700 tabular-nums">
+                  340 units
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sample Card 2 -->
+          <article
+            data-product-id="6"
+            class="product-card bg-white border border-[#e6dfd5] rounded-xl p-5 flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="text-xs font-mono font-semibold text-stone-500 bg-[#f3efe8] px-2 py-0.5 rounded"
+                >
+                  FLR-001
+                </span>
+                <span
+                  class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700"
+                >
+                  In stock
+                </span>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-stone-900 leading-snug">
+                  Kisan Gold chakki atta 10 kg
+                </h3>
+                <p class="mt-1 text-xs text-stone-500">
+                  Flour &middot; Kisan Gold &middot; 10 kg
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="pt-3 border-t border-[#f0ebe3] flex items-end justify-between"
+            >
+              <div>
+                <p class="text-[11px] text-stone-400">Unit price</p>
+                <p class="text-lg font-bold text-stone-900 tabular-nums">
+                  Rs. 1,580.00
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] text-stone-400">Stock</p>
+                <p class="text-sm font-semibold text-stone-700 tabular-nums">
+                  260 units
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sample Card 3 -->
+          <article
+            data-product-id="11"
+            class="product-card bg-white border border-[#e6dfd5] rounded-xl p-5 flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="text-xs font-mono font-semibold text-stone-500 bg-[#f3efe8] px-2 py-0.5 rounded"
+                >
+                  OIL-001
+                </span>
+                <span
+                  class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700"
+                >
+                  In stock
+                </span>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-stone-900 leading-snug">
+                  Mehran Valley cooking oil 5 litre
+                </h3>
+                <p class="mt-1 text-xs text-stone-500">
+                  Cooking oil &middot; Mehran Valley &middot; 5 litre
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="pt-3 border-t border-[#f0ebe3] flex items-end justify-between"
+            >
+              <div>
+                <p class="text-[11px] text-stone-400">Unit price</p>
+                <p class="text-lg font-bold text-stone-900 tabular-nums">
+                  Rs. 2,850.00
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] text-stone-400">Stock</p>
+                <p class="text-sm font-semibold text-stone-700 tabular-nums">
+                  150 units
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sample Card 4 -->
+          <article
+            data-product-id="21"
+            class="product-card bg-white border border-[#e6dfd5] rounded-xl p-5 flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="text-xs font-mono font-semibold text-stone-500 bg-[#f3efe8] px-2 py-0.5 rounded"
+                >
+                  SPC-005
+                </span>
+                <span
+                  class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700"
+                >
+                  In stock
+                </span>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-stone-900 leading-snug">
+                  Zaiqa biryani masala 50 g
+                </h3>
+                <p class="mt-1 text-xs text-stone-500">
+                  Spices &middot; Zaiqa &middot; 50 g
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="pt-3 border-t border-[#f0ebe3] flex items-end justify-between"
+            >
+              <div>
+                <p class="text-[11px] text-stone-400">Unit price</p>
+                <p class="text-lg font-bold text-stone-900 tabular-nums">
+                  Rs. 120.00
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] text-stone-400">Stock</p>
+                <p class="text-sm font-semibold text-stone-700 tabular-nums">
+                  650 units
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sample Card 5 (Out of stock example) -->
+          <article
+            data-product-id="38"
+            class="product-card bg-white border border-[#e6dfd5] rounded-xl p-5 flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="text-xs font-mono font-semibold text-stone-500 bg-[#f3efe8] px-2 py-0.5 rounded"
+                >
+                  DRY-005
+                </span>
+                <span
+                  class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800"
+                >
+                  Out of stock
+                </span>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-stone-900 leading-snug">
+                  Desi cheddar cheese 200 g
+                </h3>
+                <p class="mt-1 text-xs text-stone-500">
+                  Dairy &middot; Desi &middot; 200 g
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="pt-3 border-t border-[#f0ebe3] flex items-end justify-between"
+            >
+              <div>
+                <p class="text-[11px] text-stone-400">Unit price</p>
+                <p class="text-lg font-bold text-stone-900 tabular-nums">
+                  Rs. 780.00
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] text-stone-400">Stock</p>
+                <p class="text-sm font-semibold text-amber-700 tabular-nums">
+                  0 units
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sample Card 6 (Discontinued example) -->
+          <article
+            data-product-id="5"
+            class="product-card bg-white border border-[#e6dfd5] rounded-xl p-5 flex flex-col justify-between gap-4 opacity-80"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="text-xs font-mono font-semibold text-stone-500 bg-[#f3efe8] px-2 py-0.5 rounded"
+                >
+                  RIC-005
+                </span>
+                <span
+                  class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600"
+                >
+                  Discontinued
+                </span>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-stone-900 leading-snug">
+                  Kisan Gold steam basmati rice 1 kg
+                </h3>
+                <p class="mt-1 text-xs text-stone-500">
+                  Rice &middot; Kisan Gold &middot; 1 kg
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="pt-3 border-t border-[#f0ebe3] flex items-end justify-between"
+            >
+              <div>
+                <p class="text-[11px] text-stone-400">Unit price</p>
+                <p class="text-lg font-bold text-stone-900 tabular-nums">
+                  Rs. 520.00
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] text-stone-400">Stock</p>
+                <p class="text-sm font-semibold text-stone-500 tabular-nums">
+                  0 units
+                </p>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Products Pagination -->
+        <div class="flex items-center justify-between pt-1">
+          <p
+            id="products-page-info"
+            class="text-xs text-stone-500 tabular-nums"
+          >
+            Showing 1–6 of 60 products
+          </p>
+          <div class="flex items-center gap-2">
+            <button
+              id="products-prev"
+              type="button"
+              disabled
+              class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#e6dfd5] bg-white text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f3efe8] cursor-pointer transition-colors"
+            >
+              Previous
+            </button>
+            <button
+              id="products-next"
+              type="button"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#e6dfd5] bg-white text-stone-700 hover:bg-[#f3efe8] cursor-pointer transition-colors"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ORDERS SECTION -->
+      <section
+        id="orders-section"
+        aria-labelledby="orders-heading"
+        class="scroll-mt-24 space-y-5"
+      >
+        <div
+          class="flex flex-col lg:flex-row lg:items-end justify-between gap-4"
+        >
+          <div>
+            <h2
+              id="orders-heading"
+              class="text-xl font-bold text-stone-900 tracking-tight"
+            >
+              Orders
+            </h2>
+            <p class="text-sm text-stone-500">
+              Customer orders and fulfillment status from
+              <code class="text-xs bg-[#f3efe8] px-1.5 py-0.5 rounded"
+                >GET /orders</code
+              >.
+            </p>
+          </div>
+
+          <!-- Filter controls mapped to GET /orders query params -->
+          <form
+            id="orders-filter-form"
+            class="flex flex-wrap items-center gap-2.5"
+          >
+            <label for="order-status-filter" class="sr-only"
+              >Filter by status</label
+            >
+            <select
+              id="order-status-filter"
+              name="status"
+              class="px-3 py-2 text-sm bg-white border border-[#e6dfd5] rounded-lg text-stone-700 focus:outline-none focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/15"
+            >
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="out_for_delivery">Out for delivery</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+
+            <label for="order-city-filter" class="sr-only"
+              >Filter by city</label
+            >
+            <input
+              id="order-city-filter"
+              name="city"
+              type="text"
+              placeholder="City (e.g. Lahore)"
+              class="w-40 px-3 py-2 text-sm bg-white border border-[#e6dfd5] rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/15"
+            />
+
+            <label for="order-customer-filter" class="sr-only"
+              >Filter by customer ID</label
+            >
+            <input
+              id="order-customer-filter"
+              name="customer_id"
+              type="number"
+              min="1"
+              placeholder="Customer ID"
+              class="w-36 px-3 py-2 text-sm bg-white border border-[#e6dfd5] rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/15"
+            />
+          </form>
+        </div>
+
+        <!-- Orders Table -->
+        <div
+          class="bg-white border border-[#e6dfd5] rounded-xl overflow-hidden"
+        >
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr
+                  class="border-b border-[#e6dfd5] bg-[#f7f4ef] text-xs font-semibold text-stone-600"
+                >
+                  <th scope="col" class="py-3.5 px-4">Order</th>
+                  <th scope="col" class="py-3.5 px-4">Customer</th>
+                  <th scope="col" class="py-3.5 px-4">Status</th>
+                  <th scope="col" class="py-3.5 px-4">Ordered At</th>
+                  <th scope="col" class="py-3.5 px-4">Delivered At</th>
+                  <th scope="col" class="py-3.5 px-4 text-right">
+                    Delivery Fee
+                  </th>
+                  <th scope="col" class="py-3.5 px-4 text-right">Details</th>
+                </tr>
+              </thead>
+              <tbody
+                id="orders-table-body"
+                class="divide-y divide-[#f0ebe3] text-sm"
+              >
+                <tr
+                  data-order-id="200000"
+                  class="hover:bg-[#faf8f5] transition-colors"
+                >
+                  <td
+                    class="py-3.5 px-4 font-mono font-semibold text-stone-900 tabular-nums"
+                  >
+                    #200000
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="font-medium text-stone-900 block"
+                      >Ayesha Khan</span
+                    >
+                    <span class="text-xs text-stone-500 tabular-nums"
+                      >Customer #1042</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="status-badge status-delivered">Delivered</span>
+                  </td>
+                  <td
+                    class="py-3.5 px-4 text-stone-600 tabular-nums whitespace-nowrap"
+                  >
+                    31 Dec 2025, 18:40
+                  </td>
+                  <td
+                    class="py-3.5 px-4 text-stone-600 tabular-nums whitespace-nowrap"
+                  >
+                    31 Dec 2025, 19:28
+                  </td>
+                  <td
+                    class="py-3.5 px-4 text-right font-medium text-emerald-700 tabular-nums"
+                  >
+                    Free
+                  </td>
+                  <td class="py-3.5 px-4 text-right">
+                    <button
+                      type="button"
+                      data-view-order="200000"
+                      class="text-xs font-semibold text-[#166534] hover:underline cursor-pointer"
+                    >
+                      View items
+                    </button>
+                  </td>
+                </tr>
+
+                <tr
+                  data-order-id="199999"
+                  class="hover:bg-[#faf8f5] transition-colors"
+                >
+                  <td
+                    class="py-3.5 px-4 font-mono font-semibold text-stone-900 tabular-nums"
+                  >
+                    #199999
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="font-medium text-stone-900 block"
+                      >Bilal Ahmed</span
+                    >
+                    <span class="text-xs text-stone-500 tabular-nums"
+                      >Customer #3819</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="status-badge status-out_for_delivery"
+                      >Out for delivery</span
+                    >
+                  </td>
+                  <td
+                    class="py-3.5 px-4 text-stone-600 tabular-nums whitespace-nowrap"
+                  >
+                    31 Dec 2025, 18:15
+                  </td>
+                  <td class="py-3.5 px-4 text-stone-400">—</td>
+                  <td
+                    class="py-3.5 px-4 text-right font-medium text-stone-700 tabular-nums"
+                  >
+                    Rs. 150.00
+                  </td>
+                  <td class="py-3.5 px-4 text-right">
+                    <button
+                      type="button"
+                      data-view-order="199999"
+                      class="text-xs font-semibold text-[#166534] hover:underline cursor-pointer"
+                    >
+                      View items
+                    </button>
+                  </td>
+                </tr>
+
+                <tr
+                  data-order-id="199998"
+                  class="hover:bg-[#faf8f5] transition-colors"
+                >
+                  <td
+                    class="py-3.5 px-4 font-mono font-semibold text-stone-900 tabular-nums"
+                  >
+                    #199998
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="font-medium text-stone-900 block"
+                      >Sana Malik</span
+                    >
+                    <span class="text-xs text-stone-500 tabular-nums"
+                      >Customer #7412</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="status-badge status-confirmed">Confirmed</span>
+                  </td>
+                  <td
+                    class="py-3.5 px-4 text-stone-600 tabular-nums whitespace-nowrap"
+                  >
+                    31 Dec 2025, 17:52
+                  </td>
+                  <td class="py-3.5 px-4 text-stone-400">—</td>
+                  <td
+                    class="py-3.5 px-4 text-right font-medium text-emerald-700 tabular-nums"
+                  >
+                    Free
+                  </td>
+                  <td class="py-3.5 px-4 text-right">
+                    <button
+                      type="button"
+                      data-view-order="199998"
+                      class="text-xs font-semibold text-[#166534] hover:underline cursor-pointer"
+                    >
+                      View items
+                    </button>
+                  </td>
+                </tr>
+
+                <tr
+                  data-order-id="199997"
+                  class="hover:bg-[#faf8f5] transition-colors"
+                >
+                  <td
+                    class="py-3.5 px-4 font-mono font-semibold text-stone-900 tabular-nums"
+                  >
+                    #199997
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="font-medium text-stone-900 block"
+                      >Usman Qureshi</span
+                    >
+                    <span class="text-xs text-stone-500 tabular-nums"
+                      >Customer #9051</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="status-badge status-pending">Pending</span>
+                  </td>
+                  <td
+                    class="py-3.5 px-4 text-stone-600 tabular-nums whitespace-nowrap"
+                  >
+                    31 Dec 2025, 17:30
+                  </td>
+                  <td class="py-3.5 px-4 text-stone-400">—</td>
+                  <td
+                    class="py-3.5 px-4 text-right font-medium text-stone-700 tabular-nums"
+                  >
+                    Rs. 150.00
+                  </td>
+                  <td class="py-3.5 px-4 text-right">
+                    <button
+                      type="button"
+                      data-view-order="199997"
+                      class="text-xs font-semibold text-[#166534] hover:underline cursor-pointer"
+                    >
+                      View items
+                    </button>
+                  </td>
+                </tr>
+
+                <tr
+                  data-order-id="199996"
+                  class="hover:bg-[#faf8f5] transition-colors"
+                >
+                  <td
+                    class="py-3.5 px-4 font-mono font-semibold text-stone-900 tabular-nums"
+                  >
+                    #199996
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="font-medium text-stone-900 block"
+                      >Fatima Siddiqui</span
+                    >
+                    <span class="text-xs text-stone-500 tabular-nums"
+                      >Customer #12084</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <span class="status-badge status-cancelled">Cancelled</span>
+                  </td>
+                  <td
+                    class="py-3.5 px-4 text-stone-600 tabular-nums whitespace-nowrap"
+                  >
+                    31 Dec 2025, 16:45
+                  </td>
+                  <td class="py-3.5 px-4 text-stone-400">—</td>
+                  <td
+                    class="py-3.5 px-4 text-right font-medium text-stone-700 tabular-nums"
+                  >
+                    Rs. 150.00
+                  </td>
+                  <td class="py-3.5 px-4 text-right">
+                    <button
+                      type="button"
+                      data-view-order="199996"
+                      class="text-xs font-semibold text-[#166534] hover:underline cursor-pointer"
+                    >
+                      View items
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Orders Pagination -->
+          <div
+            class="px-4 py-3 border-t border-[#e6dfd5] bg-[#faf8f5]/60 flex items-center justify-between"
+          >
+            <p
+              id="orders-page-info"
+              class="text-xs text-stone-500 tabular-nums"
+            >
+              Showing 5 sample orders
+            </p>
+            <div class="flex items-center gap-2">
+              <button
+                id="orders-prev"
+                type="button"
+                disabled
+                class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#e6dfd5] bg-white text-stone-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f3efe8] cursor-pointer transition-colors"
+              >
+                Previous
+              </button>
+              <button
+                id="orders-next"
+                type="button"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#e6dfd5] bg-white text-stone-700 hover:bg-[#f3efe8] cursor-pointer transition-colors"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Order Detail Card (target for GET /orders/{order_id}) -->
+        <div
+          id="order-detail-panel"
+          class="bg-white border border-[#e6dfd5] rounded-xl p-5 space-y-4"
+        >
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0ebe3] pb-3"
+          >
+            <div>
+              <h3
+                id="order-detail-title"
+                class="text-base font-semibold text-stone-900"
+              >
+                Order #200000 &mdash; Line Items
+              </h3>
+              <p id="order-detail-meta" class="text-xs text-stone-500">
+                Ayesha Khan &middot; Delivered 31 Dec 2025, 19:28
+              </p>
+            </div>
+            <span id="order-detail-status" class="status-badge status-delivered"
+              >Delivered</span
+            >
+          </div>
+
+          <ul id="order-detail-items" class="divide-y divide-[#f0ebe3] text-sm">
+            <li class="py-2.5 flex items-center justify-between gap-4">
+              <div>
+                <p class="font-medium text-stone-900">
+                  Sunehri sella basmati rice 5 kg
+                </p>
+                <p class="text-xs text-stone-500 tabular-nums">
+                  1 &times; Rs. 2,450.00
+                </p>
+              </div>
+              <p class="font-semibold text-stone-900 tabular-nums">
+                Rs. 2,450.00
+              </p>
+            </li>
+            <li class="py-2.5 flex items-center justify-between gap-4">
+              <div>
+                <p class="font-medium text-stone-900">
+                  Zaiqa biryani masala 50 g
+                </p>
+                <p class="text-xs text-stone-500 tabular-nums">
+                  2 &times; Rs. 120.00
+                </p>
+              </div>
+              <p class="font-semibold text-stone-900 tabular-nums">
+                Rs. 240.00
+              </p>
+            </li>
+          </ul>
+
+          <div
+            class="pt-3 border-t border-[#e6dfd5] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm"
+          >
+            <span class="text-stone-500">
+              Delivery fee:
+              <strong
+                id="order-detail-delivery"
+                class="text-stone-800 font-semibold"
+                >Free</strong
+              >
+            </span>
+            <span class="text-stone-700">
+              Items total:
+              <strong
+                id="order-detail-total"
+                class="text-base font-bold text-stone-900 tabular-nums"
+                >Rs. 2,690.00</strong
+              >
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-[#e6dfd5] bg-white mt-12">
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500"
+      >
+        <p>Noor Foods &mdash; Online Grocery Operations UI</p>
+        <p>
+          Ready for FastAPI connection in
+          <code class="bg-[#f3efe8] px-1.5 py-0.5 rounded">index.js</code>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
