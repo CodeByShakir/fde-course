@@ -20,6 +20,7 @@ Frontend interface for the **Noor Foods API**, built with semantic HTML, custom 
 - `index.html` — Page structure and Tailwind CSS layout
 - `styles.css` — Warm paper/cardamom-green palette, typography (`Instrument Serif`, `Plus Jakarta Sans`, `JetBrains Mono`), aisle card styles, and dispatch slip styling
 - `index.js` — Fetch API client, state management, filtering, pagination, and DOM rendering
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — Junior-friendly step-by-step guide explaining the full-stack flow, state loop, JS patterns, and Tailwind structure
 
 ## How to Run
 
