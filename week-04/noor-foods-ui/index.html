@@ -10,17 +10,35 @@
   </head>
   <body class="min-h-screen flex flex-col">
     <!-- Quiet Editorial Masthead -->
-    <header class="sticky top-0 z-30 border-b border-[rgba(26,25,22,0.1)] bg-[#f6f3ec]/92 backdrop-blur-md">
-      <div class="max-w-[1440px] mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+    <header
+      class="sticky top-0 z-30 border-b border-[rgba(26,25,22,0.1)] bg-[#f6f3ec]/92 backdrop-blur-md"
+    >
+      <div
+        class="max-w-[1440px] mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-6"
+      >
         <a href="#" class="flex items-center gap-3 group">
           <!-- Minimal geometric leaf/grain mark -->
           <span
             class="w-8 h-8 rounded-[10px] bg-[#164e38] text-[#fdfcf9] flex items-center justify-center shrink-0"
             aria-hidden="true"
           >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 3-7 7.5-7 11a7 7 0 0 0 14 0c0-3.5-2.5-8-7-11Z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v12" />
+            <svg
+              class="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 3c-4.5 3-7 7.5-7 11a7 7 0 0 0 14 0c0-3.5-2.5-8-7-11Z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 8v12"
+              />
             </svg>
           </span>
           <div class="flex items-baseline gap-2.5">
@@ -33,7 +51,10 @@
           </div>
         </a>
 
-        <nav aria-label="Primary sections" class="hidden md:flex items-center gap-1">
+        <nav
+          aria-label="Primary sections"
+          class="hidden md:flex items-center gap-1"
+        >
           <a
             href="#categories-section"
             class="px-3.5 py-2 rounded-lg text-sm font-medium text-[#57544c] hover:text-[#1a1916] hover:bg-[#ede8dd]/70 transition-colors"
@@ -59,7 +80,10 @@
             id="api-status"
             class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-xs font-medium text-[#57544c]"
           >
-            <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+            <span
+              class="w-2 h-2 rounded-full bg-amber-500"
+              aria-hidden="true"
+            ></span>
             <span>Connecting</span>
           </div>
         </div>
@@ -67,60 +91,113 @@
     </header>
 
     <!-- Main Workspace -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-12 enter-fade">
+    <main
+      class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-12 enter-fade"
+    >
       <!-- Editorial Header + Unified Merchant Ledger Bar -->
       <section aria-labelledby="overview-heading" class="space-y-6">
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div
+          class="flex flex-col lg:flex-row lg:items-end justify-between gap-6"
+        >
           <div class="max-w-2xl">
             <p class="font-mono-num text-xs text-[#164e38] mb-2">
               Pakistan Grocery Operations
             </p>
-            <h1 id="overview-heading" class="font-display text-4xl sm:text-5xl text-[#1a1916] tracking-tight leading-[1.06]">
+            <h1
+              id="overview-heading"
+              class="font-display text-4xl sm:text-5xl text-[#1a1916] tracking-tight leading-[1.06]"
+            >
               Pantry catalog and order dispatch
             </h1>
-            <p class="mt-3 text-sm sm:text-[15px] text-[#57544c] leading-relaxed">
-              Browse grocery aisles, check live PKR pricing and warehouse stock, and inspect customer orders from a single ledger.
+            <p
+              class="mt-3 text-sm sm:text-[15px] text-[#57544c] leading-relaxed"
+            >
+              Browse grocery aisles, check live PKR pricing and warehouse stock,
+              and inspect customer orders from a single ledger.
             </p>
           </div>
 
           <!-- Mobile quick jump -->
           <div class="flex md:hidden items-center gap-2 text-xs font-medium">
-            <a href="#categories-section" class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]">Aisles</a>
-            <a href="#products-section" class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]">Catalog</a>
-            <a href="#orders-section" class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]">Dispatch</a>
+            <a
+              href="#categories-section"
+              class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]"
+              >Aisles</a
+            >
+            <a
+              href="#products-section"
+              class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]"
+              >Catalog</a
+            >
+            <a
+              href="#orders-section"
+              class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]"
+              >Dispatch</a
+            >
           </div>
         </div>
 
         <!-- Ruled Ledger Summary Strip (replaces generic icon stat cards) -->
-        <div class="bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[rgba(26,25,22,0.08)]">
+        <div
+          class="bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[rgba(26,25,22,0.08)]"
+        >
           <div class="p-5">
             <p class="text-xs text-[#848075]">Grocery aisles</p>
-            <p id="stat-categories" class="mt-1.5 font-mono-num text-2xl font-medium text-[#1a1916]">—</p>
+            <p
+              id="stat-categories"
+              class="mt-1.5 font-mono-num text-2xl font-medium text-[#1a1916]"
+            >
+              —
+            </p>
           </div>
           <div class="p-5">
             <p class="text-xs text-[#848075]">Products in view</p>
-            <p id="stat-products" class="mt-1.5 font-mono-num text-2xl font-medium text-[#1a1916]">—</p>
+            <p
+              id="stat-products"
+              class="mt-1.5 font-mono-num text-2xl font-medium text-[#1a1916]"
+            >
+              —
+            </p>
           </div>
           <div class="p-5">
             <p class="text-xs text-[#848075]">Orders in ledger</p>
-            <p id="stat-orders" class="mt-1.5 font-mono-num text-2xl font-medium text-[#1a1916]">—</p>
+            <p
+              id="stat-orders"
+              class="mt-1.5 font-mono-num text-2xl font-medium text-[#1a1916]"
+            >
+              —
+            </p>
           </div>
           <div class="p-5">
             <p class="text-xs text-[#848075]">Free delivery threshold</p>
-            <p class="mt-1.5 font-mono-num text-2xl font-medium text-[#164e38]">Rs. 2,500</p>
+            <p class="mt-1.5 font-mono-num text-2xl font-medium text-[#164e38]">
+              Rs. 2,500
+            </p>
           </div>
         </div>
       </section>
 
       <!-- 1. MOMENT ONE: VISUAL AISLE STRIP (CATEGORIES) -->
-      <section id="categories-section" aria-labelledby="categories-heading" class="scroll-mt-24 space-y-4">
-        <div class="flex items-baseline justify-between gap-4 border-b border-[rgba(26,25,22,0.1)] pb-3">
+      <section
+        id="categories-section"
+        aria-labelledby="categories-heading"
+        class="scroll-mt-24 space-y-4"
+      >
+        <div
+          class="flex items-baseline justify-between gap-4 border-b border-[rgba(26,25,22,0.1)] pb-3"
+        >
           <div>
-            <h2 id="categories-heading" class="font-display text-3xl text-[#1a1916] leading-none">
+            <h2
+              id="categories-heading"
+              class="font-display text-3xl text-[#1a1916] leading-none"
+            >
               Aisles
             </h2>
           </div>
-          <span id="categories-count-label" class="font-mono-num text-xs text-[#848075]">
+          <span
+            id="categories-count-label"
+            class="font-mono-num text-xs text-[#848075]"
+          >
             Loading aisles
           </span>
         </div>
@@ -136,13 +213,25 @@
       </section>
 
       <!-- 2. PRODUCT CATALOG -->
-      <section id="products-section" aria-labelledby="products-heading" class="scroll-mt-24 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[rgba(26,25,22,0.1)] pb-4">
+      <section
+        id="products-section"
+        aria-labelledby="products-heading"
+        class="scroll-mt-24 space-y-5"
+      >
+        <div
+          class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[rgba(26,25,22,0.1)] pb-4"
+        >
           <div>
-            <h2 id="products-heading" class="font-display text-3xl text-[#1a1916] leading-none">
+            <h2
+              id="products-heading"
+              class="font-display text-3xl text-[#1a1916] leading-none"
+            >
               Product catalog
             </h2>
-            <p id="products-active-subtitle" class="mt-1.5 text-sm text-[#57544c]">
+            <p
+              id="products-active-subtitle"
+              class="mt-1.5 text-sm text-[#57544c]"
+            >
               Showing all aisles
             </p>
           </div>
@@ -153,7 +242,9 @@
             class="flex flex-wrap items-center gap-2.5"
           >
             <div class="relative flex-1 sm:flex-initial">
-              <label for="product-search" class="sr-only">Search products</label>
+              <label for="product-search" class="sr-only"
+                >Search products</label
+              >
               <input
                 id="product-search"
                 name="search"
@@ -169,7 +260,11 @@
                 viewBox="0 0 24 24"
                 aria-hidden="true"
               >
-                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"
+                />
               </svg>
             </div>
 
@@ -195,7 +290,11 @@
             </label>
 
             <!-- View toggle (Grid / Compact List) -->
-            <div class="inline-flex items-center p-0.5 h-9 rounded-[10px] bg-[#ede8dd] border border-[rgba(26,25,22,0.08)]" role="group" aria-label="Catalog layout">
+            <div
+              class="inline-flex items-center p-0.5 h-9 rounded-[10px] bg-[#ede8dd] border border-[rgba(26,25,22,0.08)]"
+              role="group"
+              aria-label="Catalog layout"
+            >
               <button
                 id="view-grid-btn"
                 type="button"
@@ -228,7 +327,10 @@
 
         <!-- Products Pagination -->
         <div class="flex items-center justify-between pt-2">
-          <p id="products-page-info" class="font-mono-num text-xs text-[#848075]">
+          <p
+            id="products-page-info"
+            class="font-mono-num text-xs text-[#848075]"
+          >
             Loading catalog
           </p>
           <div class="flex items-center gap-2">
@@ -252,10 +354,19 @@
       </section>
 
       <!-- 3. MOMENT TWO: SPLIT ORDERS LEDGER + STICKY DISPATCH SLIP -->
-      <section id="orders-section" aria-labelledby="orders-heading" class="scroll-mt-24 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[rgba(26,25,22,0.1)] pb-4">
+      <section
+        id="orders-section"
+        aria-labelledby="orders-heading"
+        class="scroll-mt-24 space-y-5"
+      >
+        <div
+          class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[rgba(26,25,22,0.1)] pb-4"
+        >
           <div>
-            <h2 id="orders-heading" class="font-display text-3xl text-[#1a1916] leading-none">
+            <h2
+              id="orders-heading"
+              class="font-display text-3xl text-[#1a1916] leading-none"
+            >
               Order dispatch
             </h2>
             <p class="mt-1.5 text-sm text-[#57544c]">
@@ -263,8 +374,13 @@
             </p>
           </div>
 
-          <form id="orders-filter-form" class="flex flex-wrap items-center gap-2.5">
-            <label for="order-status-filter" class="sr-only">Order status</label>
+          <form
+            id="orders-filter-form"
+            class="flex flex-wrap items-center gap-2.5"
+          >
+            <label for="order-status-filter" class="sr-only"
+              >Order status</label
+            >
             <select
               id="order-status-filter"
               name="status"
@@ -287,7 +403,9 @@
               class="w-40 h-9 px-3 text-sm bg-[#fdfcf9] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
             />
 
-            <label for="order-customer-filter" class="sr-only">Customer ID</label>
+            <label for="order-customer-filter" class="sr-only"
+              >Customer ID</label
+            >
             <input
               id="order-customer-filter"
               name="customer_id"
@@ -302,11 +420,15 @@
         <!-- Asymmetric 12-column Split: Ledger (7 cols) + Sticky Dispatch Slip (5 cols) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <!-- Left: Orders Table -->
-          <div class="lg:col-span-7 bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] rounded-2xl overflow-hidden">
+          <div
+            class="lg:col-span-7 bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] rounded-2xl overflow-hidden"
+          >
             <div class="overflow-x-auto custom-scroll">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="border-b border-[rgba(26,25,22,0.1)] bg-[#f3efe6] text-xs font-medium text-[#57544c]">
+                  <tr
+                    class="border-b border-[rgba(26,25,22,0.1)] bg-[#f3efe6] text-xs font-medium text-[#57544c]"
+                  >
                     <th scope="col" class="py-3 px-4">Order</th>
                     <th scope="col" class="py-3 px-4">Customer</th>
                     <th scope="col" class="py-3 px-4">Status</th>
@@ -314,15 +436,23 @@
                     <th scope="col" class="py-3 px-4 text-right">Fee</th>
                   </tr>
                 </thead>
-                <tbody id="orders-table-body" class="divide-y divide-[rgba(26,25,22,0.07)] text-sm">
+                <tbody
+                  id="orders-table-body"
+                  class="divide-y divide-[rgba(26,25,22,0.07)] text-sm"
+                >
                   <!-- Populated dynamically by index.js -->
                 </tbody>
               </table>
             </div>
 
             <!-- Orders Pagination -->
-            <div class="px-4 py-3 border-t border-[rgba(26,25,22,0.08)] bg-[#f6f3ec]/60 flex items-center justify-between">
-              <p id="orders-page-info" class="font-mono-num text-xs text-[#848075]">
+            <div
+              class="px-4 py-3 border-t border-[rgba(26,25,22,0.08)] bg-[#f6f3ec]/60 flex items-center justify-between"
+            >
+              <p
+                id="orders-page-info"
+                class="font-mono-num text-xs text-[#848075]"
+              >
                 Loading orders
               </p>
               <div class="flex items-center gap-2">
@@ -353,12 +483,20 @@
           >
             <div class="flex items-start justify-between gap-4">
               <div>
-                <p class="font-mono-num text-[11px] text-[#848075]">Dispatch slip</p>
-                <h3 id="order-detail-title" class="mt-1 font-display text-3xl text-[#1a1916] leading-tight">
+                <p class="font-mono-num text-[11px] text-[#848075]">
+                  Dispatch slip
+                </p>
+                <h3
+                  id="order-detail-title"
+                  class="mt-1 font-display text-3xl text-[#1a1916] leading-tight"
+                >
                   Select an order
                 </h3>
               </div>
-              <span id="order-detail-status" class="status-badge bg-[#ede8dd] text-[#57544c]">
+              <span
+                id="order-detail-status"
+                class="status-badge bg-[#ede8dd] text-[#57544c]"
+              >
                 —
               </span>
             </div>
@@ -366,36 +504,66 @@
             <div class="slip-divider pt-4 grid grid-cols-2 gap-4 text-xs">
               <div>
                 <p class="text-[#848075]">Customer</p>
-                <p id="order-detail-customer" class="mt-1 font-medium text-[#1a1916]">—</p>
+                <p
+                  id="order-detail-customer"
+                  class="mt-1 font-medium text-[#1a1916]"
+                >
+                  —
+                </p>
               </div>
               <div>
                 <p class="text-[#848075]">Timestamps</p>
-                <p id="order-detail-meta" class="mt-1 font-mono-num text-[#57544c] leading-relaxed">—</p>
+                <p
+                  id="order-detail-meta"
+                  class="mt-1 font-mono-num text-[#57544c] leading-relaxed"
+                >
+                  —
+                </p>
               </div>
             </div>
 
             <div class="slip-divider pt-4">
-              <div class="flex items-center justify-between text-xs text-[#848075] mb-2">
+              <div
+                class="flex items-center justify-between text-xs text-[#848075] mb-2"
+              >
                 <span>Line items</span>
                 <span>Amount</span>
               </div>
-              <ul id="order-detail-items" class="divide-y divide-[rgba(26,25,22,0.07)] text-sm">
-                <li class="py-4 text-xs text-[#848075]">Loading order items...</li>
+              <ul
+                id="order-detail-items"
+                class="divide-y divide-[rgba(26,25,22,0.07)] text-sm"
+              >
+                <li class="py-4 text-xs text-[#848075]">
+                  Loading order items...
+                </li>
               </ul>
             </div>
 
             <div class="slip-divider pt-4 space-y-2 text-sm">
               <div class="flex items-center justify-between text-[#57544c]">
                 <span>Items subtotal</span>
-                <span id="order-detail-total" class="font-mono-num text-[#1a1916]">Rs. 0.00</span>
+                <span
+                  id="order-detail-total"
+                  class="font-mono-num text-[#1a1916]"
+                  >Rs. 0.00</span
+                >
               </div>
               <div class="flex items-center justify-between text-[#57544c]">
                 <span>Delivery fee</span>
-                <span id="order-detail-delivery" class="font-mono-num text-[#1a1916]">—</span>
+                <span
+                  id="order-detail-delivery"
+                  class="font-mono-num text-[#1a1916]"
+                  >—</span
+                >
               </div>
-              <div class="pt-2.5 mt-2 border-t border-[rgba(26,25,22,0.12)] flex items-baseline justify-between">
+              <div
+                class="pt-2.5 mt-2 border-t border-[rgba(26,25,22,0.12)] flex items-baseline justify-between"
+              >
                 <span class="font-medium text-[#1a1916]">Order total</span>
-                <span id="order-detail-grand-total" class="font-mono-num text-lg font-medium text-[#164e38]">
+                <span
+                  id="order-detail-grand-total"
+                  class="font-mono-num text-lg font-medium text-[#164e38]"
+                >
                   Rs. 0.00
                 </span>
               </div>
@@ -407,7 +575,9 @@
 
     <!-- Quiet Footer -->
     <footer class="border-t border-[rgba(26,25,22,0.1)] bg-[#f6f3ec] mt-16">
-      <div class="max-w-[1440px] mx-auto px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#848075]">
+      <div
+        class="max-w-[1440px] mx-auto px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#848075]"
+      >
         <p>Noor Foods &mdash; Pantry Ledger &amp; Order Dispatch</p>
         <p class="font-mono-num">FastAPI &middot; PostgreSQL</p>
       </div>
