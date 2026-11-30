@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8"
     )
+    cors_origins: list[str] = ["http://127.0.0.1:5500"]
 
 
 def configure_logging(*, debug: bool) -> None:

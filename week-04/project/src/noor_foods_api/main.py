@@ -3,6 +3,7 @@ import time
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
@@ -16,6 +17,14 @@ app = FastAPI(
     title="Noor Foods API",
     description="Products, orders and stock for Noor Foods.",
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 app.include_router(categories.router)
 app.include_router(products.router)

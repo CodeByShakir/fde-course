@@ -51,6 +51,8 @@ class ProductBase(SQLModel):
     stock_quantity: int = Field(default=0, ge=0)
     is_discontinued: bool = False
     attributes: dict[str, Any] = Field(default_factory=dict, sa_type=JSONB)
+    image_url: str | None = Field(default=None, sa_type=Text)
+    image_alt: str | None = Field(default=None, sa_type=Text)
 
 
 class Product(ProductBase, table=True):
@@ -75,6 +77,8 @@ class ProductUpdate(SQLModel):
     stock_quantity: int | None = Field(default=None, ge=0)
     is_discontinued: bool | None = None
     attributes: dict[str, Any] | None = None
+    image_url: str | None = None
+    image_alt: str | None = None
 
 
 class ProductRead(ProductBase):
