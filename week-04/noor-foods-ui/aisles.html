@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aisles — Noor Foods</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./api.js" defer></script>
+    <script src="./aisles.js" defer></script>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <!-- Shared Editorial Masthead -->
+    <header class="sticky top-0 z-30 border-b border-[rgba(26,25,22,0.1)] bg-[#f6f3ec]/92 backdrop-blur-md">
+      <div class="max-w-[1440px] mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <a href="./index.html" class="flex items-center gap-3 group">
+          <span
+            class="w-8 h-8 rounded-[10px] bg-[#164e38] text-[#fdfcf9] flex items-center justify-center shrink-0"
+            aria-hidden="true"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 3-7 7.5-7 11a7 7 0 0 0 14 0c0-3.5-2.5-8-7-11Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v12" />
+            </svg>
+          </span>
+          <div class="flex items-baseline gap-2.5">
+            <span class="font-display text-[26px] text-[#1a1916] leading-none">
+              Noor Foods
+            </span>
+            <span class="hidden sm:inline text-xs text-[#848075]">
+              Pantry Ledger
+            </span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary pages" class="hidden md:flex items-center gap-1">
+          <a
+            href="./aisles.html"
+            aria-current="page"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium bg-[#e8f0eb] text-[#164e38]"
+          >
+            Aisles
+          </a>
+          <a
+            href="./catalog.html"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium text-[#57544c] hover:text-[#1a1916] hover:bg-[#ede8dd]/70 transition-colors"
+          >
+            Catalog
+          </a>
+          <a
+            href="./dispatch.html"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium text-[#57544c] hover:text-[#1a1916] hover:bg-[#ede8dd]/70 transition-colors"
+          >
+            Dispatch
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <div
+            id="api-status"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-xs font-medium text-[#57544c]"
+          >
+            <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+            <span>Connecting</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-8 enter-fade">
+      <!-- Page Header -->
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[rgba(26,25,22,0.1)] pb-6">
+        <div class="max-w-2xl">
+          <p class="font-mono-num text-xs text-[#164e38] mb-2">
+            GET /categories
+          </p>
+          <h1 class="font-display text-4xl sm:text-5xl text-[#1a1916] tracking-tight leading-[1.06]">
+            Grocery aisles
+          </h1>
+          <p class="mt-2.5 text-sm sm:text-[15px] text-[#57544c]">
+            Browse all Noor Foods departments. Select any aisle to open its filtered products in the catalog.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Mobile page switcher -->
+          <div class="flex md:hidden items-center gap-2 text-xs font-medium w-full">
+            <a href="./aisles.html" class="px-3 py-1.5 rounded-lg bg-[#e8f0eb] text-[#164e38]">Aisles</a>
+            <a href="./catalog.html" class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]">Catalog</a>
+            <a href="./dispatch.html" class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]">Dispatch</a>
+          </div>
+
+          <div class="relative">
+            <label for="aisle-search" class="sr-only">Filter aisles</label>
+            <input
+              id="aisle-search"
+              type="search"
+              placeholder="Filter aisles"
+              class="w-56 h-9 pl-9 pr-3 text-sm bg-[#fdfcf9] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
+            />
+            <svg
+              class="w-4 h-4 text-[#848075] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
+            </svg>
+          </div>
+
+          <span id="aisles-count-label" class="font-mono-num text-xs text-[#848075]">
+            Loading
+          </span>
+        </div>
+      </section>
+
+      <!-- Aisles Grid -->
+      <section aria-label="Grocery aisles directory">
+        <div
+          id="aisles-grid"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+        >
+          <div class="col-span-full py-12 text-center text-sm text-[#848075]">
+            Loading aisles...
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Quiet Footer -->
+    <footer class="border-t border-[rgba(26,25,22,0.1)] bg-[#f6f3ec] mt-16">
+      <div class="max-w-[1440px] mx-auto px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#848075]">
+        <p>Noor Foods &mdash; Pantry Ledger &amp; Order Dispatch</p>
+        <a href="./index.html" class="hover:text-[#1a1916] transition-colors">Back to overview</a>
+      </div>
+    </footer>
+  </body>
+</html>

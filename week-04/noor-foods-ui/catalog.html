@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catalog — Noor Foods</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./api.js" defer></script>
+    <script src="./catalog.js" defer></script>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <!-- Shared Editorial Masthead -->
+    <header class="sticky top-0 z-30 border-b border-[rgba(26,25,22,0.1)] bg-[#f6f3ec]/92 backdrop-blur-md">
+      <div class="max-w-[1440px] mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <a href="./index.html" class="flex items-center gap-3 group">
+          <span
+            class="w-8 h-8 rounded-[10px] bg-[#164e38] text-[#fdfcf9] flex items-center justify-center shrink-0"
+            aria-hidden="true"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 3-7 7.5-7 11a7 7 0 0 0 14 0c0-3.5-2.5-8-7-11Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v12" />
+            </svg>
+          </span>
+          <div class="flex items-baseline gap-2.5">
+            <span class="font-display text-[26px] text-[#1a1916] leading-none">
+              Noor Foods
+            </span>
+            <span class="hidden sm:inline text-xs text-[#848075]">
+              Pantry Ledger
+            </span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary pages" class="hidden md:flex items-center gap-1">
+          <a
+            href="./aisles.html"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium text-[#57544c] hover:text-[#1a1916] hover:bg-[#ede8dd]/70 transition-colors"
+          >
+            Aisles
+          </a>
+          <a
+            href="./catalog.html"
+            aria-current="page"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium bg-[#e8f0eb] text-[#164e38]"
+          >
+            Catalog
+          </a>
+          <a
+            href="./dispatch.html"
+            class="px-3.5 py-2 rounded-lg text-sm font-medium text-[#57544c] hover:text-[#1a1916] hover:bg-[#ede8dd]/70 transition-colors"
+          >
+            Dispatch
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <div
+            id="api-status"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-xs font-medium text-[#57544c]"
+          >
+            <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+            <span>Connecting</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-8 enter-fade">
+      <!-- Page Header & Filter Controls -->
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[rgba(26,25,22,0.1)] pb-6">
+        <div class="max-w-xl">
+          <p class="font-mono-num text-xs text-[#164e38] mb-2">
+            GET /products
+          </p>
+          <h1 class="font-display text-4xl sm:text-5xl text-[#1a1916] tracking-tight leading-[1.06]">
+            Product catalog
+          </h1>
+          <p id="products-active-subtitle" class="mt-2.5 text-sm sm:text-[15px] text-[#57544c]">
+            Showing all aisles
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Mobile page switcher -->
+          <div class="flex md:hidden items-center gap-2 text-xs font-medium">
+            <a href="./aisles.html" class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]">Aisles</a>
+            <a href="./catalog.html" class="px-3 py-1.5 rounded-lg bg-[#e8f0eb] text-[#164e38]">Catalog</a>
+            <a href="./dispatch.html" class="px-3 py-1.5 rounded-lg bg-[#fdfcf9] border border-[rgba(26,25,22,0.1)] text-[#57544c]">Dispatch</a>
+          </div>
+
+          <form id="products-filter-form" class="flex flex-wrap items-center gap-2.5">
+            <div class="relative flex-1 sm:flex-initial">
+              <label for="product-search" class="sr-only">Search products</label>
+              <input
+                id="product-search"
+                name="search"
+                type="search"
+                placeholder="Search products"
+                class="w-full sm:w-56 h-9 pl-9 pr-3 text-sm bg-[#fdfcf9] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
+              />
+              <svg
+                class="w-4 h-4 text-[#848075] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
+              </svg>
+            </div>
+
+            <label for="product-category-filter" class="sr-only">Aisle</label>
+            <select
+              id="product-category-filter"
+              name="category_id"
+              class="h-9 px-3 text-sm bg-[#fdfcf9] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] focus:border-[#164e38]"
+            >
+              <option value="">All aisles</option>
+            </select>
+
+            <label
+              class="inline-flex items-center gap-2 h-9 px-3 text-sm bg-[#fdfcf9] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#57544c] cursor-pointer select-none hover:border-[rgba(26,25,22,0.28)] transition-colors"
+            >
+              <input
+                id="product-in-stock-filter"
+                name="in_stock"
+                type="checkbox"
+                class="rounded border-stone-400 accent-[#164e38]"
+              />
+              <span>In stock</span>
+            </label>
+
+            <div class="inline-flex items-center p-0.5 h-9 rounded-[10px] bg-[#ede8dd] border border-[rgba(26,25,22,0.08)]" role="group" aria-label="Catalog layout">
+              <button
+                id="view-grid-btn"
+                type="button"
+                aria-pressed="true"
+                class="px-2.5 h-full rounded-[8px] text-xs font-medium bg-[#fdfcf9] text-[#1a1916] shadow-2xs cursor-pointer transition-colors"
+              >
+                Grid
+              </button>
+              <button
+                id="view-list-btn"
+                type="button"
+                aria-pressed="false"
+                class="px-2.5 h-full rounded-[8px] text-xs font-medium text-[#57544c] hover:text-[#1a1916] cursor-pointer transition-colors"
+              >
+                List
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Products Grid -->
+      <section aria-label="Products list" class="space-y-6">
+        <div
+          id="products-grid"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+        >
+          <div class="col-span-full py-12 text-center text-sm text-[#848075]">
+            Loading catalog...
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="flex items-center justify-between pt-2 border-t border-[rgba(26,25,22,0.08)]">
+          <p id="products-page-info" class="font-mono-num text-xs text-[#848075]">
+            Loading catalog
+          </p>
+          <div class="flex items-center gap-2">
+            <button
+              id="products-prev"
+              type="button"
+              disabled
+              class="h-8 px-3.5 text-xs font-medium rounded-[10px] border border-[rgba(26,25,22,0.14)] bg-[#fdfcf9] text-[#1a1916] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#ede8dd] cursor-pointer transition-colors"
+            >
+              Previous
+            </button>
+            <button
+              id="products-next"
+              type="button"
+              class="h-8 px-3.5 text-xs font-medium rounded-[10px] border border-[rgba(26,25,22,0.14)] bg-[#fdfcf9] text-[#1a1916] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#ede8dd] cursor-pointer transition-colors"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Quiet Footer -->
+    <footer class="border-t border-[rgba(26,25,22,0.1)] bg-[#f6f3ec] mt-16">
+      <div class="max-w-[1440px] mx-auto px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#848075]">
+        <p>Noor Foods &mdash; Pantry Ledger &amp; Order Dispatch</p>
+        <a href="./index.html" class="hover:text-[#1a1916] transition-colors">Back to overview</a>
+      </div>
+    </footer>
+  </body>
+</html>
