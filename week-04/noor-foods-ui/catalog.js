@@ -1,15 +1,16 @@
 // ============================================================================
-// CATALOG PAGE SCRIPT (catalog.js)
+// CATALOG PAGE SCRIPT — FULL PRODUCT CRUD (catalog.js)
 // ============================================================================
-// Loads products from FastAPI with category, search, in-stock, Grid/List view,
-// and pagination. Also reads `?category_id=` from the URL so links from
-// `aisles.html` open pre-filtered to that aisle.
+// Supports Create (`POST /products`), Read (`GET /products`),
+// Update (`PATCH /products/{id}`), and Delete (`DELETE /products/{id}`),
+// plus aisle/search/in-stock filters, Grid/List view, and URL query sync.
 // ============================================================================
 
 const PRODUCTS_PER_PAGE = 12;
 
 const state = {
   categories: [],
+  suppliers: [],
   // WHY Map: Gives instant O(1) lookup from `product.category_id` -> aisle name.
   categoryNameById: new Map(),
   productsView: "grid",
@@ -20,6 +21,10 @@ const state = {
     inStockOnly: false,
     offset: 0,
   },
+  // `editingProduct` is null in Create mode, or holds the product object in Edit mode.
+  editingProduct: null,
+  isFormOpen: false,
+  isSubmitting: false,
 };
 
 const dom = {
@@ -34,15 +39,35 @@ const dom = {
   pageInfo: document.getElementById("products-page-info"),
   prevButton: document.getElementById("products-prev"),
   nextButton: document.getElementById("products-next"),
+
+  pageFeedback: document.getElementById("catalog-page-feedback"),
+  toggleFormButton: document.getElementById("toggle-product-form-btn"),
+  cancelFormButton: document.getElementById("cancel-product-form-btn"),
+  formPanel: document.getElementById("product-form-panel"),
+  formEndpointLabel: document.getElementById("product-form-endpoint"),
+  formHeading: document.getElementById("product-form-heading"),
+  productForm: document.getElementById("product-form"),
+  nameInput: document.getElementById("product-name-input"),
+  skuInput: document.getElementById("product-sku-input"),
+  aisleInput: document.getElementById("product-aisle-input"),
+  supplierInput: document.getElementById("product-supplier-input"),
+  priceInput: document.getElementById("product-price-input"),
+  stockInput: document.getElementById("product-stock-input"),
+  brandInput: document.getElementById("product-brand-input"),
+  sizeInput: document.getElementById("product-size-input"),
+  discontinuedInput: document.getElementById("product-discontinued-input"),
+  submitButton: document.getElementById("submit-product-form-btn"),
 };
 
-// Reads `?category_id=` from the page URL when coming from `aisles.html`.
+// ----------------------------------------------------------------------------
+// URL & LOOKUP HELPERS
+// ----------------------------------------------------------------------------
+
 function readInitialCategoryFromUrl() {
   const urlParams = new URLSearchParams(window.location.search);
   return urlParams.get("category_id") ?? "";
 }
 
-// Keeps the browser URL in sync with the selected aisle without reloading the page.
 function syncCategoryToUrl(categoryId) {
   const url = new URL(window.location.href);
   if (categoryId) {
@@ -53,23 +78,66 @@ function syncCategoryToUrl(categoryId) {
   window.history.replaceState({}, "", url);
 }
 
-async function fetchCategoriesForDropdown() {
-  const categories = await fetchJsonFromApi("/categories");
+async function fetchCategoriesAndSuppliers() {
+  // WHY Promise.all: Categories and suppliers are independent lookup lists, so
+  // fetching both concurrently prepares all dropdowns in a single round-trip.
+  const [categories, suppliers] = await Promise.all([
+    fetchJsonFromApi("/categories"),
+    fetchJsonFromApi("/suppliers"),
+  ]);
+
   state.categories = categories;
+  state.suppliers = suppliers;
   state.categoryNameById = new Map(
     categories.map((category) => [category.category_id, category.name]),
   );
 
-  dom.categorySelect.innerHTML = [
-    `<option value="">All aisles</option>`,
-    ...categories.map(
-      (category) =>
-        `<option value="${escapeHtml(category.category_id)}">${escapeHtml(category.name)}</option>`,
-    ),
-  ].join("");
-
-  dom.categorySelect.value = state.filters.categoryId;
+  renderDropdownOptions();
 }
+
+function renderDropdownOptions() {
+  const categoryOptions = state.categories
+    .map(
+      (cat) =>
+        `<option value="${escapeHtml(cat.category_id)}">${escapeHtml(cat.name)}</option>`,
+    )
+    .join("");
+
+  dom.categorySelect.innerHTML = `<option value="">All aisles</option>${categoryOptions}`;
+  dom.categorySelect.value = state.filters.categoryId;
+
+  dom.aisleInput.innerHTML = categoryOptions;
+  dom.supplierInput.innerHTML = state.suppliers
+    .map(
+      (sup) =>
+        `<option value="${escapeHtml(sup.supplier_id)}">${escapeHtml(sup.name)}</option>`,
+    )
+    .join("");
+}
+
+// ----------------------------------------------------------------------------
+// FEEDBACK BANNER
+// ----------------------------------------------------------------------------
+
+function renderFeedbackBanner(type, message) {
+  const styleClasses =
+    type === "error"
+      ? "bg-[#f6e2e2] text-[#8c2626] border border-[#8c2626]/20"
+      : "bg-[#e8f0eb] text-[#164e38] border border-[#164e38]/20";
+
+  dom.pageFeedback.className = `text-xs font-medium px-4 py-2.5 rounded-[10px] ${styleClasses}`;
+  dom.pageFeedback.textContent = message;
+  dom.pageFeedback.hidden = false;
+}
+
+function clearFeedbackBanner() {
+  dom.pageFeedback.hidden = true;
+  dom.pageFeedback.textContent = "";
+}
+
+// ----------------------------------------------------------------------------
+// FETCH & RENDER PRODUCTS
+// ----------------------------------------------------------------------------
 
 function renderActiveSubtitle() {
   const { categoryId, inStockOnly, searchText } = state.filters;
@@ -77,7 +145,8 @@ function renderActiveSubtitle() {
 
   let aisleLabel = "all aisles";
   if (categoryId) {
-    aisleLabel = state.categoryNameById.get(Number(categoryId)) ?? `Aisle #${categoryId}`;
+    aisleLabel =
+      state.categoryNameById.get(Number(categoryId)) ?? `Aisle #${categoryId}`;
   }
 
   const parts = [`Showing ${aisleLabel}`];
@@ -152,6 +221,27 @@ function buildProductDisplayData(product) {
   };
 }
 
+function renderCardActions(productId) {
+  return `
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        data-edit-product="${escapeHtml(productId)}"
+        class="px-2.5 py-1 rounded-md text-xs font-medium text-[#57544c] hover:text-[#1a1916] hover:bg-[#ede8dd] cursor-pointer transition-colors"
+      >
+        Edit
+      </button>
+      <button
+        type="button"
+        data-delete-product="${escapeHtml(productId)}"
+        class="px-2.5 py-1 rounded-md text-xs font-medium text-[#8c2626] hover:bg-[#f6e2e2] cursor-pointer transition-colors"
+      >
+        Delete
+      </button>
+    </div>
+  `;
+}
+
 function renderGridCard(product) {
   const item = buildProductDisplayData(product);
 
@@ -182,14 +272,20 @@ function renderGridCard(product) {
         </div>
       </div>
 
-      <div class="px-1 pt-3 border-t border-[rgba(26,25,22,0.08)] flex items-baseline justify-between gap-2">
-        <p class="font-mono-num text-base font-medium text-[#1a1916]">
-          ${escapeHtml(item.priceLabel)}
-        </p>
-        <span class="inline-flex items-center gap-1.5 text-xs ${item.stock.textClass}">
-          <span class="w-1.5 h-1.5 rounded-full ${item.stock.dotClass}" aria-hidden="true"></span>
-          <span class="tabular-nums">${escapeHtml(item.stock.label)}</span>
-        </span>
+      <div class="px-1 pt-3 border-t border-[rgba(26,25,22,0.08)] space-y-2.5">
+        <div class="flex items-baseline justify-between gap-2">
+          <p class="font-mono-num text-base font-medium text-[#1a1916]">
+            ${escapeHtml(item.priceLabel)}
+          </p>
+          <span class="inline-flex items-center gap-1.5 text-xs ${item.stock.textClass}">
+            <span class="w-1.5 h-1.5 rounded-full ${item.stock.dotClass}" aria-hidden="true"></span>
+            <span class="tabular-nums">${escapeHtml(item.stock.label)}</span>
+          </span>
+        </div>
+
+        <div class="flex items-center justify-end pt-1 border-t border-[rgba(26,25,22,0.06)]">
+          ${renderCardActions(item.id)}
+        </div>
       </div>
     </article>
   `;
@@ -213,10 +309,13 @@ function renderListCard(product) {
         />
       </div>
       <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2 text-[11px] font-mono-num text-[#848075]">
-          <span>${escapeHtml(item.sku)}</span>
-          <span>&middot;</span>
-          <span class="truncate font-sans">${item.metaLine}</span>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-[11px] font-mono-num text-[#848075] min-w-0">
+            <span>${escapeHtml(item.sku)}</span>
+            <span>&middot;</span>
+            <span class="truncate font-sans">${item.metaLine}</span>
+          </div>
+          ${renderCardActions(item.id)}
         </div>
         <h2 class="mt-0.5 text-sm font-medium text-[#1a1916] truncate">
           ${escapeHtml(item.name)}
@@ -288,6 +387,200 @@ function switchProductsView(viewMode) {
   renderProducts(state.lastLoadedProducts);
 }
 
+// ----------------------------------------------------------------------------
+// PRODUCT CREATE / EDIT / DELETE HANDLERS
+// ----------------------------------------------------------------------------
+
+function openCreateProductForm() {
+  state.editingProduct = null;
+  state.isFormOpen = true;
+  dom.productForm.reset();
+
+  dom.skuInput.disabled = false;
+  dom.stockInput.value = "0";
+  if (state.filters.categoryId) {
+    dom.aisleInput.value = state.filters.categoryId;
+  }
+
+  dom.formEndpointLabel.textContent = "POST /products";
+  dom.formHeading.textContent = "Add a new product";
+  dom.submitButton.textContent = "Create product";
+
+  dom.formPanel.hidden = false;
+  dom.toggleFormButton.setAttribute("aria-expanded", "true");
+  dom.nameInput.focus();
+}
+
+function openEditProductForm(product) {
+  state.editingProduct = product;
+  state.isFormOpen = true;
+
+  dom.nameInput.value = product.name;
+  dom.skuInput.value = product.sku;
+  // WHY disabled on Edit: SKU is a permanent warehouse identifier and is not
+  // part of `ProductUpdate` in FastAPI.
+  dom.skuInput.disabled = true;
+  dom.aisleInput.value = String(product.category_id);
+  dom.supplierInput.value = String(product.supplier_id);
+  dom.priceInput.value = String(product.unit_price);
+  dom.stockInput.value = String(product.stock_quantity);
+  dom.brandInput.value = product.attributes?.brand ?? "";
+  dom.sizeInput.value = product.attributes?.size ?? "";
+  dom.discontinuedInput.checked = Boolean(product.is_discontinued);
+
+  dom.formEndpointLabel.textContent = `PATCH /products/${product.product_id}`;
+  dom.formHeading.textContent = `Edit ${product.sku}`;
+  dom.submitButton.textContent = "Save changes";
+
+  dom.formPanel.hidden = false;
+  dom.toggleFormButton.setAttribute("aria-expanded", "true");
+  dom.formPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  dom.nameInput.focus();
+}
+
+function closeProductForm() {
+  state.editingProduct = null;
+  state.isFormOpen = false;
+  dom.productForm.reset();
+  dom.skuInput.disabled = false;
+  dom.formPanel.hidden = true;
+  dom.toggleFormButton.setAttribute("aria-expanded", "false");
+}
+
+function setSubmittingState(isSubmitting) {
+  state.isSubmitting = isSubmitting;
+  dom.submitButton.disabled = isSubmitting;
+  if (isSubmitting) {
+    dom.submitButton.textContent = "Saving...";
+  } else if (state.editingProduct !== null) {
+    dom.submitButton.textContent = "Save changes";
+  } else {
+    dom.submitButton.textContent = "Create product";
+  }
+}
+
+function buildAttributesPayload() {
+  // WHY spread existing attributes: Preserves extra JSONB keys (like `grain` or
+  // `aged_months` from seed data) when editing `brand` and `size`.
+  const baseAttributes = { ...(state.editingProduct?.attributes ?? {}) };
+  const brand = dom.brandInput.value.trim();
+  const size = dom.sizeInput.value.trim();
+
+  if (brand) {
+    baseAttributes.brand = brand;
+  } else {
+    delete baseAttributes.brand;
+  }
+
+  if (size) {
+    baseAttributes.size = size;
+  } else {
+    delete baseAttributes.size;
+  }
+
+  return baseAttributes;
+}
+
+async function handleProductFormSubmit(event) {
+  event.preventDefault();
+  if (state.isSubmitting) {
+    return;
+  }
+
+  const categoryId = Number(dom.aisleInput.value);
+  const categoryName = state.categoryNameById.get(categoryId) ?? "";
+  const categorySlug = categoryName.trim().toLowerCase().replaceAll(" ", "-");
+  const defaultImagePath = categorySlug
+    ? `/static/images/categories/${categorySlug}.jpg`
+    : null;
+
+  const basePayload = {
+    name: dom.nameInput.value.trim(),
+    category_id: categoryId,
+    supplier_id: Number(dom.supplierInput.value),
+    unit_price: Number(dom.priceInput.value),
+    stock_quantity: Number(dom.stockInput.value),
+    is_discontinued: dom.discontinuedInput.checked,
+    attributes: buildAttributesPayload(),
+    image_url: defaultImagePath,
+    image_alt: dom.nameInput.value.trim(),
+  };
+
+  setSubmittingState(true);
+  clearFeedbackBanner();
+
+  try {
+    if (state.editingProduct === null) {
+      const createPayload = {
+        ...basePayload,
+        sku: dom.skuInput.value.trim().toUpperCase(),
+      };
+      const created = await sendJsonToApi("/products", "POST", createPayload);
+      closeProductForm();
+      await fetchFilteredProducts();
+      renderFeedbackBanner(
+        "success",
+        `Created product "${created.name}" (${created.sku}).`,
+      );
+    } else {
+      const productId = state.editingProduct.product_id;
+      const updated = await sendJsonToApi(
+        `/products/${productId}`,
+        "PATCH",
+        basePayload,
+      );
+      closeProductForm();
+      await fetchFilteredProducts();
+      renderFeedbackBanner(
+        "success",
+        `Updated product "${updated.name}" (${updated.sku}).`,
+      );
+    }
+  } catch (error) {
+    renderFeedbackBanner("error", error.message);
+  } finally {
+    setSubmittingState(false);
+  }
+}
+
+async function handleDeleteProduct(productId) {
+  const product = state.lastLoadedProducts.find(
+    (item) => item.product_id === productId,
+  );
+  if (!product) {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Delete product "${product.name}" (${product.sku})?`,
+  );
+  if (!confirmed) {
+    return;
+  }
+
+  clearFeedbackBanner();
+  try {
+    await sendJsonToApi(`/products/${productId}`, "DELETE");
+    if (state.editingProduct?.product_id === productId) {
+      closeProductForm();
+    }
+    await fetchFilteredProducts();
+    renderFeedbackBanner(
+      "success",
+      `Deleted product "${product.name}" (${product.sku}).`,
+    );
+  } catch (error) {
+    renderFeedbackBanner(
+      "error",
+      `${error.message} (Tip: products with past orders cannot be deleted — use Edit to mark them Discontinued instead.)`,
+    );
+  }
+}
+
+// ----------------------------------------------------------------------------
+// EVENT LISTENERS
+// ----------------------------------------------------------------------------
+
 function attachEventListeners() {
   dom.filterForm.addEventListener("submit", (event) => event.preventDefault());
 
@@ -323,14 +616,48 @@ function attachEventListeners() {
     state.filters.offset += PRODUCTS_PER_PAGE;
     fetchFilteredProducts();
   });
+
+  dom.toggleFormButton.addEventListener("click", () => {
+    if (state.isFormOpen && state.editingProduct === null) {
+      closeProductForm();
+    } else {
+      openCreateProductForm();
+    }
+  });
+
+  dom.cancelFormButton.addEventListener("click", closeProductForm);
+  dom.productForm.addEventListener("submit", handleProductFormSubmit);
+
+  // WHY Event Delegation: One click listener on `#products-grid` handles Edit
+  // and Delete buttons across all dynamically rendered cards in both Grid & List views.
+  dom.productsGrid.addEventListener("click", (event) => {
+    const editButton = event.target.closest("button[data-edit-product]");
+    if (editButton) {
+      const productId = Number(editButton.dataset.editProduct);
+      const product = state.lastLoadedProducts.find(
+        (item) => item.product_id === productId,
+      );
+      if (product) {
+        clearFeedbackBanner();
+        openEditProductForm(product);
+      }
+      return;
+    }
+
+    const deleteButton = event.target.closest("button[data-delete-product]");
+    if (deleteButton) {
+      const productId = Number(deleteButton.dataset.deleteProduct);
+      handleDeleteProduct(productId);
+    }
+  });
 }
 
 // ----------------------------------------------------------------------------
 // ENTRY POINT (init)
 // ----------------------------------------------------------------------------
 // Step 1 -> Read `?category_id=` from URL if navigated from `aisles.html`
-// Step 2 -> Attach filter, view-toggle, and pagination listeners
-// Step 3 -> Fetch `/categories` to fill dropdown & `categoryNameById` Map
+// Step 2 -> Attach filter, view-toggle, pagination, and CRUD form listeners
+// Step 3 -> Fetch `/categories` and `/suppliers` in parallel for dropdowns
 // Step 4 -> Fetch filtered `/products` and render the catalog
 // ----------------------------------------------------------------------------
 async function init() {
@@ -338,7 +665,7 @@ async function init() {
   attachEventListeners();
 
   try {
-    await fetchCategoriesForDropdown();
+    await fetchCategoriesAndSuppliers();
     renderApiStatusBadge(true, "API Connected");
     await fetchFilteredProducts();
   } catch (error) {

@@ -68,18 +68,18 @@
     </header>
 
     <!-- Main Workspace -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-8 enter-fade">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-6 enter-fade">
       <!-- Page Header & Order Filters -->
       <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[rgba(26,25,22,0.1)] pb-6">
         <div class="max-w-xl">
           <p class="font-mono-num text-xs text-[#164e38] mb-2">
-            GET /orders &middot; GET /orders/{id}
+            GET &middot; POST &middot; PATCH &middot; DELETE /orders
           </p>
           <h1 class="font-display text-4xl sm:text-5xl text-[#1a1916] tracking-tight leading-[1.06]">
             Order dispatch
           </h1>
           <p class="mt-2.5 text-sm sm:text-[15px] text-[#57544c]">
-            Filter customer orders by status, city, or customer ID. Select any row to inspect its packing slip.
+            Place new customer orders, filter the dispatch ledger, and update status or delete orders from the packing slip.
           </p>
         </div>
 
@@ -124,8 +124,114 @@
               placeholder="Customer ID"
               class="w-32 h-9 px-3 text-sm bg-[#fdfcf9] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
             />
+
+            <button
+              id="toggle-create-order-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="create-order-panel"
+              class="h-9 px-4 rounded-[10px] bg-[#164e38] hover:bg-[#103b2a] text-[#fdfcf9] text-sm font-medium cursor-pointer transition-colors"
+            >
+              + New order
+            </button>
           </form>
         </div>
+      </section>
+
+      <!-- Page-level Feedback Banner -->
+      <p
+        id="dispatch-page-feedback"
+        role="status"
+        aria-live="polite"
+        hidden
+        class="text-xs font-medium px-4 py-2.5 rounded-[10px]"
+      ></p>
+
+      <!-- Inline Create New Order Panel -->
+      <section
+        id="create-order-panel"
+        aria-label="Create new order"
+        hidden
+        class="bg-[#fdfcf9] border border-[rgba(26,25,22,0.12)] rounded-2xl p-6 space-y-5"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="font-mono-num text-xs text-[#164e38]">POST /orders</p>
+            <h2 class="mt-1 font-display text-2xl text-[#1a1916] leading-tight">
+              Place a new customer order
+            </h2>
+          </div>
+          <button
+            id="cancel-create-order-btn"
+            type="button"
+            class="h-8 px-3 rounded-[10px] border border-[rgba(26,25,22,0.14)] text-xs font-medium text-[#57544c] hover:bg-[#ede8dd] cursor-pointer transition-colors"
+          >
+            Cancel
+          </button>
+        </div>
+
+        <form id="create-order-form" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="space-y-1.5">
+              <label for="new-order-customer-id" class="block text-xs font-medium text-[#57544c]">
+                Customer ID (1–20000)
+              </label>
+              <input
+                id="new-order-customer-id"
+                name="customer_id"
+                type="number"
+                required
+                min="1"
+                value="1"
+                class="w-full h-10 px-3.5 text-sm font-mono-num bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] focus:border-[#164e38]"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="new-order-status" class="block text-xs font-medium text-[#57544c]">
+                Initial status
+              </label>
+              <select
+                id="new-order-status"
+                name="status"
+                class="w-full h-10 px-3 text-sm bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] focus:border-[#164e38]"
+              >
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="out_for_delivery">Out for delivery</option>
+                <option value="delivered">Delivered</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#57544c]">Order items</span>
+              <button
+                id="add-order-item-btn"
+                type="button"
+                class="px-3 py-1 rounded-md border border-[rgba(26,25,22,0.14)] bg-[#f6f3ec] hover:bg-[#ede8dd] text-xs font-medium text-[#1a1916] cursor-pointer transition-colors"
+              >
+                + Add item line
+              </button>
+            </div>
+
+            <div id="new-order-items-list" class="space-y-2"></div>
+          </div>
+
+          <div class="pt-4 border-t border-[rgba(26,25,22,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p id="new-order-estimate" class="font-mono-num text-xs text-[#57544c]">
+              Estimated total: Rs. 0
+            </p>
+            <button
+              id="submit-create-order-btn"
+              type="submit"
+              class="h-10 px-5 rounded-[10px] bg-[#164e38] hover:bg-[#103b2a] disabled:opacity-50 text-[#fdfcf9] text-sm font-medium cursor-pointer transition-colors"
+            >
+              Place order
+            </button>
+          </div>
+        </form>
       </section>
 
       <!-- Split 12-column Orders Ledger + Sticky Dispatch Slip -->
@@ -232,6 +338,60 @@
               </span>
             </div>
           </div>
+
+          <!-- Order Update & Delete Controls inside Dispatch Slip -->
+          <form id="update-order-form" hidden class="slip-divider pt-4 space-y-3">
+            <p class="font-mono-num text-[11px] text-[#848075]">
+              PATCH &middot; DELETE /orders/{id}
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label for="edit-order-status" class="block text-xs text-[#57544c]">
+                  Update status
+                </label>
+                <select
+                  id="edit-order-status"
+                  class="w-full h-9 px-2.5 text-xs bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[8px] text-[#1a1916] focus:border-[#164e38]"
+                >
+                  <option value="pending">Pending</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="out_for_delivery">Out for delivery</option>
+                  <option value="delivered">Delivered</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <label for="edit-order-delivery-fee" class="block text-xs text-[#57544c]">
+                  Delivery fee (PKR)
+                </label>
+                <input
+                  id="edit-order-delivery-fee"
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="w-full h-9 px-2.5 text-xs font-mono-num bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[8px] text-[#1a1916] focus:border-[#164e38]"
+                />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button
+                id="delete-order-btn"
+                type="button"
+                class="h-8 px-3 rounded-[8px] border border-[#8c2626]/25 text-xs font-medium text-[#8c2626] hover:bg-[#f6e2e2] cursor-pointer transition-colors"
+              >
+                Delete order
+              </button>
+              <button
+                id="submit-update-order-btn"
+                type="submit"
+                class="h-8 px-4 rounded-[8px] bg-[#164e38] hover:bg-[#103b2a] disabled:opacity-50 text-xs font-medium text-[#fdfcf9] cursor-pointer transition-colors"
+              >
+                Save changes
+              </button>
+            </div>
+          </form>
         </aside>
       </section>
     </main>

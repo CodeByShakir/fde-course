@@ -68,12 +68,12 @@
     </header>
 
     <!-- Main Workspace -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-8 enter-fade">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-6 enter-fade">
       <!-- Page Header & Filter Controls -->
       <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[rgba(26,25,22,0.1)] pb-6">
         <div class="max-w-xl">
           <p class="font-mono-num text-xs text-[#164e38] mb-2">
-            GET /products
+            GET &middot; POST &middot; PATCH &middot; DELETE /products
           </p>
           <h1 class="font-display text-4xl sm:text-5xl text-[#1a1916] tracking-tight leading-[1.06]">
             Product catalog
@@ -99,7 +99,7 @@
                 name="search"
                 type="search"
                 placeholder="Search products"
-                class="w-full sm:w-56 h-9 pl-9 pr-3 text-sm bg-[#fdfcf9] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
+                class="w-full sm:w-52 h-9 pl-9 pr-3 text-sm bg-[#fdfcf9] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
               />
               <svg
                 class="w-4 h-4 text-[#848075] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -152,8 +152,187 @@
                 List
               </button>
             </div>
+
+            <button
+              id="toggle-product-form-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="product-form-panel"
+              class="h-9 px-4 rounded-[10px] bg-[#164e38] hover:bg-[#103b2a] text-[#fdfcf9] text-sm font-medium cursor-pointer transition-colors"
+            >
+              + New product
+            </button>
           </form>
         </div>
+      </section>
+
+      <!-- Page-level Feedback Banner -->
+      <p
+        id="catalog-page-feedback"
+        role="status"
+        aria-live="polite"
+        hidden
+        class="text-xs font-medium px-4 py-2.5 rounded-[10px]"
+      ></p>
+
+      <!-- Inline Create / Edit Product Panel -->
+      <section
+        id="product-form-panel"
+        aria-label="Product form"
+        hidden
+        class="bg-[#fdfcf9] border border-[rgba(26,25,22,0.12)] rounded-2xl p-6 space-y-5"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p id="product-form-endpoint" class="font-mono-num text-xs text-[#164e38]">
+              POST /products
+            </p>
+            <h2 id="product-form-heading" class="mt-1 font-display text-2xl text-[#1a1916] leading-tight">
+              Add a new product
+            </h2>
+          </div>
+          <button
+            id="cancel-product-form-btn"
+            type="button"
+            class="h-8 px-3 rounded-[10px] border border-[rgba(26,25,22,0.14)] text-xs font-medium text-[#57544c] hover:bg-[#ede8dd] cursor-pointer transition-colors"
+          >
+            Cancel
+          </button>
+        </div>
+
+        <form id="product-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="sm:col-span-2 space-y-1.5">
+            <label for="product-name-input" class="block text-xs font-medium text-[#57544c]">
+              Product name
+            </label>
+            <input
+              id="product-name-input"
+              name="name"
+              type="text"
+              required
+              minlength="2"
+              placeholder="e.g. Sunehri brown basmati rice 2 kg"
+              class="w-full h-10 px-3.5 text-sm bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="product-sku-input" class="block text-xs font-medium text-[#57544c]">
+              SKU
+            </label>
+            <input
+              id="product-sku-input"
+              name="sku"
+              type="text"
+              required
+              minlength="3"
+              placeholder="e.g. RIC-007"
+              class="w-full h-10 px-3.5 text-sm font-mono-num bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] disabled:opacity-60 focus:border-[#164e38]"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="product-aisle-input" class="block text-xs font-medium text-[#57544c]">
+              Aisle (category)
+            </label>
+            <select
+              id="product-aisle-input"
+              name="category_id"
+              required
+              class="w-full h-10 px-3 text-sm bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] focus:border-[#164e38]"
+            ></select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="product-supplier-input" class="block text-xs font-medium text-[#57544c]">
+              Supplier
+            </label>
+            <select
+              id="product-supplier-input"
+              name="supplier_id"
+              required
+              class="w-full h-10 px-3 text-sm bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] focus:border-[#164e38]"
+            ></select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="product-price-input" class="block text-xs font-medium text-[#57544c]">
+              Unit price (PKR)
+            </label>
+            <input
+              id="product-price-input"
+              name="unit_price"
+              type="number"
+              required
+              min="1"
+              step="0.01"
+              placeholder="e.g. 850"
+              class="w-full h-10 px-3.5 text-sm font-mono-num bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="product-stock-input" class="block text-xs font-medium text-[#57544c]">
+              Stock quantity
+            </label>
+            <input
+              id="product-stock-input"
+              name="stock_quantity"
+              type="number"
+              required
+              min="0"
+              step="1"
+              value="0"
+              class="w-full h-10 px-3.5 text-sm font-mono-num bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] focus:border-[#164e38]"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="product-brand-input" class="block text-xs font-medium text-[#57544c]">
+              Brand (optional)
+            </label>
+            <input
+              id="product-brand-input"
+              name="brand"
+              type="text"
+              placeholder="e.g. Noor Select"
+              class="w-full h-10 px-3.5 text-sm bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="product-size-input" class="block text-xs font-medium text-[#57544c]">
+              Pack size (optional)
+            </label>
+            <input
+              id="product-size-input"
+              name="size"
+              type="text"
+              placeholder="e.g. 1 kg"
+              class="w-full h-10 px-3.5 text-sm bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
+            />
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-3 flex items-end justify-between gap-4 pt-1">
+            <label class="inline-flex items-center gap-2 text-sm text-[#57544c] cursor-pointer select-none">
+              <input
+                id="product-discontinued-input"
+                name="is_discontinued"
+                type="checkbox"
+                class="rounded border-stone-400 accent-[#164e38]"
+              />
+              <span>Mark as discontinued</span>
+            </label>
+
+            <button
+              id="submit-product-form-btn"
+              type="submit"
+              class="h-10 px-5 rounded-[10px] bg-[#164e38] hover:bg-[#103b2a] disabled:opacity-50 text-[#fdfcf9] text-sm font-medium cursor-pointer transition-colors"
+            >
+              Create product
+            </button>
+          </div>
+        </form>
       </section>
 
       <!-- Products Grid -->

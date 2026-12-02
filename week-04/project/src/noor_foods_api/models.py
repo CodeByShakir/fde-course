@@ -21,11 +21,33 @@ class City(SQLModel, table=True):
     province: str = Field(sa_type=Text)
 
 
-class Category(SQLModel, table=True):
+CategoryName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=2),
+]
+
+
+class CategoryBase(SQLModel):
+    # WHY unique=True: Prevents duplicate grocery aisles in PostgreSQL.
+    name: CategoryName = Field(sa_type=Text, unique=True)
+
+
+class Category(CategoryBase, table=True):
     __tablename__ = "categories"
 
     category_id: int | None = Field(default=None, primary_key=True)
-    name: str = Field(sa_type=Text, unique=True)
+
+
+class CategoryCreate(CategoryBase):
+    pass
+
+
+class CategoryUpdate(SQLModel):
+    name: CategoryName | None = None
+
+
+class CategoryRead(CategoryBase):
+    category_id: int
 
 
 class Supplier(SQLModel, table=True):
@@ -35,6 +57,13 @@ class Supplier(SQLModel, table=True):
     name: str = Field(sa_type=Text, unique=True)
     city_id: int = Field(foreign_key="cities.city_id")
     phone: str = Field(sa_type=Text)
+
+
+class SupplierRead(SQLModel):
+    supplier_id: int
+    name: str
+    city_id: int
+    phone: str
 
 
 ProductName = Annotated[
@@ -152,7 +181,12 @@ class Order(SQLModel, table=True):
     )
 
     customer: Customer = Relationship()
-    items: list[OrderItem] = Relationship(back_populates="order")
+    # WHY cascade_delete=True: Tells SQLModel/SQLAlchemy to let PostgreSQL's
+    # ON DELETE CASCADE remove child `order_items` instead of trying to set
+    # their non-nullable `order_id` primary key to NULL.
+    items: list[OrderItem] = Relationship(
+        back_populates="order", cascade_delete=True
+    )
 
     @property
     def customer_name(self) -> str:
@@ -209,6 +243,28 @@ class OrderRead(SQLModel):
 class OrderDetail(OrderRead):
     items: list[OrderItemRead]
     items_total: Decimal
+
+
+class OrderItemCreate(SQLModel):
+    product_id: int = Field(gt=0)
+    quantity: int = Field(gt=0)
+
+
+class OrderCreate(SQLModel):
+    customer_id: int = Field(gt=0)
+    items: list[OrderItemCreate] = Field(min_length=1)
+    status: OrderStatus = OrderStatus.pending
+    delivery_fee: Decimal | None = Field(
+        default=None, max_digits=10, decimal_places=2, ge=0
+    )
+
+
+class OrderUpdate(SQLModel):
+    status: OrderStatus | None = None
+    delivery_fee: Decimal | None = Field(
+        default=None, max_digits=10, decimal_places=2, ge=0
+    )
+    items: list[OrderItemCreate] | None = Field(default=None, min_length=1)
 
 
 class RiderShift(SQLModel, table=True):

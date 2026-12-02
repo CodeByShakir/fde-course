@@ -68,18 +68,18 @@
     </header>
 
     <!-- Main Workspace -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-8 enter-fade">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-8 py-8 lg:py-10 space-y-6 enter-fade">
       <!-- Page Header -->
       <section class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[rgba(26,25,22,0.1)] pb-6">
         <div class="max-w-2xl">
           <p class="font-mono-num text-xs text-[#164e38] mb-2">
-            GET /categories
+            GET &middot; POST &middot; PATCH &middot; DELETE /categories
           </p>
           <h1 class="font-display text-4xl sm:text-5xl text-[#1a1916] tracking-tight leading-[1.06]">
             Grocery aisles
           </h1>
           <p class="mt-2.5 text-sm sm:text-[15px] text-[#57544c]">
-            Browse all Noor Foods departments. Select any aisle to open its filtered products in the catalog.
+            Manage Noor Foods departments: create new aisles, rename existing ones, delete empty aisles, or jump into the catalog.
           </p>
         </div>
 
@@ -114,7 +114,77 @@
           <span id="aisles-count-label" class="font-mono-num text-xs text-[#848075]">
             Loading
           </span>
+
+          <button
+            id="toggle-aisle-form-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="aisle-form-panel"
+            class="h-9 px-4 rounded-[10px] bg-[#164e38] hover:bg-[#103b2a] text-[#fdfcf9] text-sm font-medium cursor-pointer transition-colors"
+          >
+            + New aisle
+          </button>
         </div>
+      </section>
+
+      <!-- Page-level Feedback Banner (for Delete / Update messages) -->
+      <p
+        id="aisles-page-feedback"
+        role="status"
+        aria-live="polite"
+        hidden
+        class="text-xs font-medium px-4 py-2.5 rounded-[10px]"
+      ></p>
+
+      <!-- Inline Create / Edit Aisle Panel -->
+      <section
+        id="aisle-form-panel"
+        aria-label="Aisle form"
+        hidden
+        class="bg-[#fdfcf9] border border-[rgba(26,25,22,0.12)] rounded-2xl p-6 space-y-4"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p id="aisle-form-endpoint" class="font-mono-num text-xs text-[#164e38]">
+              POST /categories
+            </p>
+            <h2 id="aisle-form-heading" class="mt-1 font-display text-2xl text-[#1a1916] leading-tight">
+              Add a new grocery aisle
+            </h2>
+          </div>
+          <button
+            id="cancel-aisle-form-btn"
+            type="button"
+            class="h-8 px-3 rounded-[10px] border border-[rgba(26,25,22,0.14)] text-xs font-medium text-[#57544c] hover:bg-[#ede8dd] cursor-pointer transition-colors"
+          >
+            Cancel
+          </button>
+        </div>
+
+        <form id="aisle-form" class="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div class="flex-1 space-y-1.5">
+            <label for="aisle-name-input" class="block text-xs font-medium text-[#57544c]">
+              Aisle name
+            </label>
+            <input
+              id="aisle-name-input"
+              name="name"
+              type="text"
+              required
+              minlength="2"
+              placeholder="e.g. Bakery, Fresh Produce, Condiments"
+              class="w-full h-10 px-3.5 text-sm bg-[#f6f3ec] border border-[rgba(26,25,22,0.14)] rounded-[10px] text-[#1a1916] placeholder:text-[#848075] focus:border-[#164e38]"
+            />
+          </div>
+
+          <button
+            id="submit-aisle-form-btn"
+            type="submit"
+            class="h-10 px-5 rounded-[10px] bg-[#164e38] hover:bg-[#103b2a] disabled:opacity-50 text-[#fdfcf9] text-sm font-medium cursor-pointer transition-colors shrink-0"
+          >
+            Create aisle
+          </button>
+        </form>
       </section>
 
       <!-- Aisles Grid -->

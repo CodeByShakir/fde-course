@@ -97,6 +97,49 @@ async function fetchJsonFromApi(path, queryParams = {}) {
   return response.json();
 }
 
+// Centralized write helper (POST, PATCH, DELETE) so every form submission
+// sends JSON headers consistently and surfaces FastAPI validation errors.
+async function sendJsonToApi(path, method, payload = null) {
+  const options = {
+    method,
+    headers: { "Content-Type": "application/json" },
+  };
+
+  if (payload !== null) {
+    options.body = JSON.stringify(payload);
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, options);
+
+  if (!response.ok) {
+    const errorMessage = await extractApiErrorMessage(response);
+    throw new Error(errorMessage);
+  }
+
+  // WHY 204 check: DELETE responses return 204 No Content with an empty body,
+  // so calling `response.json()` on them would throw a SyntaxError.
+  if (response.status === 204) {
+    return null;
+  }
+  return response.json();
+}
+
+// Reads FastAPI's JSON `{ "detail": ... }` error shape into a readable string.
+async function extractApiErrorMessage(response) {
+  try {
+    const errorBody = await response.json();
+    if (typeof errorBody.detail === "string") {
+      return errorBody.detail;
+    }
+    if (Array.isArray(errorBody.detail) && errorBody.detail.length > 0) {
+      return errorBody.detail[0].msg ?? `Request failed (${response.status})`;
+    }
+  } catch {
+    // Ignore non-JSON error responses and fall back to HTTP status text.
+  }
+  return `Request failed (${response.status})`;
+}
+
 function renderApiStatusBadge(isConnected, label) {
   const badge = document.getElementById("api-status");
   if (!badge) {

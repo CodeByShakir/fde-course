@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
 from .config import configure_logging, get_settings
-from .routers import categories, orders, products
+from .routers import categories, orders, products, suppliers
 
 configure_logging(debug=get_settings().debug)
 logger = logging.getLogger(__name__)
@@ -31,6 +31,7 @@ app.add_middleware(
 app.include_router(categories.router)
 app.include_router(products.router)
 app.include_router(orders.router)
+app.include_router(suppliers.router)
 
 STATIC_DIR = Path(__file__).resolve().parents[2] / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
