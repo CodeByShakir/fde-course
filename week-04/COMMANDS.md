@@ -28,6 +28,12 @@ uv sync
 ```
 Reads `pyproject.toml` and `uv.lock` and recreates `.venv` with the exact same package versions.
 
+### Repair `.venv` launchers after moving or renaming the project folder
+```powershell
+uv sync --reinstall
+```
+Rebuilds the `.exe` script launchers inside `.venv\Scripts\` if you move the project to a new directory path on Windows.
+
 ### Remove a package
 ```powershell
 uv remove <package-name>
@@ -170,9 +176,9 @@ Formats all Python files cleanly (consistent spacing, quotes, and line lengths).
 
 ### Run static type checking
 ```powershell
-uvx mypy src
+uvx mypy --python-executable .venv\Scripts\python.exe src
 ```
-Checks that all your Python type hints (`int`, `str | None`, `Decimal`, etc.) match up with no type bugs.
+Checks that all your Python type hints (`int`, `str | None`, `Decimal`, etc.) match up using the packages installed in `.venv`.
 
 ---
 
