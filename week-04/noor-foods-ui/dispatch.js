@@ -493,7 +493,7 @@ async function handleDeleteOrder() {
 
   const orderId = state.selectedOrderId;
   const confirmed = window.confirm(
-    `Delete Order #${orderId} and all of its line items?`,
+    `Delete Order #${orderId}? It will be soft-deleted (archived via deleted_at) while keeping order history intact.`,
   );
   if (!confirmed) {
     return;

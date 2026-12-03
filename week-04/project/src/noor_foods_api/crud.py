@@ -35,24 +35,48 @@ STANDARD_DELIVERY_FEE = Decimal("150")
 
 
 def list_categories(session: Session) -> list[Category]:
-    statement = select(Category).order_by(col(Category.category_id))
+    statement = (
+        select(Category)
+        .where(col(Category.deleted_at).is_(None))
+        .order_by(col(Category.category_id))
+    )
     return list(session.exec(statement).all())
 
 
 def get_category(session: Session, category_id: int) -> Category | None:
-    return session.get(Category, category_id)
+    category = session.get(Category, category_id)
+    if category is None or category.deleted_at is not None:
+        return None
+    return category
 
 
 def get_category_by_name(session: Session, name: str) -> Category | None:
-    # WHY func.lower: Checks case-insensitively (e.g. "rice" matches "Rice")
-    # without treating `%` or `_` as pattern wildcards like ILIKE does.
+    # WHY func.lower + deleted_at IS NULL: Checks active categories
+    # case-insensitively without treating `%` or `_` as wildcards.
     statement = select(Category).where(
-        func.lower(Category.name) == name.lower()
+        func.lower(Category.name) == name.lower(),
+        col(Category.deleted_at).is_(None),
     )
     return session.exec(statement).first()
 
 
 def create_category(session: Session, payload: CategoryCreate) -> Category:
+    # WHY restore soft-deleted match: `categories.name` has a UNIQUE constraint
+    # in PostgreSQL, so re-creating a previously soft-deleted aisle restores it.
+    archived = session.exec(
+        select(Category).where(
+            func.lower(Category.name) == payload.name.lower(),
+            col(Category.deleted_at).is_not(None),
+        )
+    ).first()
+    if archived is not None:
+        archived.name = payload.name
+        archived.deleted_at = None
+        session.add(archived)
+        session.commit()
+        session.refresh(archived)
+        return archived
+
     # WHY model_validate: Validates `payload` against the `Category` table
     # schema before inserting so only clean, typed data reaches PostgreSQL.
     category = Category.model_validate(payload)
@@ -75,7 +99,10 @@ def update_category(
 
 
 def delete_category(session: Session, category: Category) -> None:
-    session.delete(category)
+    # WHY soft delete: Sets `deleted_at` instead of removing the row so
+    # existing products and historical orders stay intact without FK errors.
+    category.deleted_at = utc_now()
+    session.add(category)
     session.commit()
 
 
@@ -98,7 +125,7 @@ def list_products(
     limit: int = 20,
     offset: int = 0,
 ) -> list[Product]:
-    statement = select(Product)
+    statement = select(Product).where(col(Product.deleted_at).is_(None))
 
     if category_id is not None:
         statement = statement.where(Product.category_id == category_id)
@@ -116,7 +143,10 @@ def list_products(
 
 
 def get_product(session: Session, product_id: int) -> Product | None:
-    return session.get(Product, product_id)
+    product = session.get(Product, product_id)
+    if product is None or product.deleted_at is not None:
+        return None
+    return product
 
 
 def create_product(session: Session, payload: ProductCreate) -> Product:
@@ -148,7 +178,9 @@ def update_product(
 
 
 def delete_product(session: Session, product: Product) -> None:
-    session.delete(product)
+    # WHY soft delete: Preserves historical `order_items` and `reviews` rows.
+    product.deleted_at = utc_now()
+    session.add(product)
     session.commit()
 
 
@@ -166,7 +198,11 @@ def list_orders(
     limit: int = 20,
     offset: int = 0,
 ) -> list[Order]:
-    statement = select(Order).options(selectinload(Order.customer))  # type: ignore[arg-type]
+    statement = (
+        select(Order)
+        .options(selectinload(Order.customer))  # type: ignore[arg-type]
+        .where(col(Order.deleted_at).is_(None))
+    )
 
     if customer_id is not None:
         statement = statement.where(Order.customer_id == customer_id)
@@ -190,7 +226,7 @@ def get_order(session: Session, order_id: int) -> Order | None:
             selectinload(Order.customer),  # type: ignore[arg-type]
             selectinload(Order.items).selectinload(OrderItem.product),  # type: ignore[arg-type]
         )
-        .where(Order.order_id == order_id)
+        .where(Order.order_id == order_id, col(Order.deleted_at).is_(None))
     )
     return session.exec(statement).first()
 
@@ -308,5 +344,8 @@ def update_order(
 
 
 def delete_order(session: Session, order: Order) -> None:
-    session.delete(order)
+    # WHY soft delete: Marks the order archived via `deleted_at` while keeping
+    # payment, review, and order_items history intact in PostgreSQL.
+    order.deleted_at = utc_now()
+    session.add(order)
     session.commit()

@@ -36,6 +36,10 @@ class Category(CategoryBase, table=True):
     __tablename__ = "categories"
 
     category_id: int | None = Field(default=None, primary_key=True)
+    # WHY deleted_at: Enables soft delete so historical products remain linked.
+    deleted_at: datetime | None = Field(
+        default=None, sa_type=DateTime(timezone=True)
+    )
 
 
 class CategoryCreate(CategoryBase):
@@ -90,6 +94,10 @@ class Product(ProductBase, table=True):
     product_id: int | None = Field(default=None, primary_key=True)
     sku: str = Field(sa_type=Text, unique=True)
     added_on: date = Field(default_factory=date.today)
+    # WHY deleted_at: Soft delete keeps past order_items and reviews intact.
+    deleted_at: datetime | None = Field(
+        default=None, sa_type=DateTime(timezone=True)
+    )
 
 
 class ProductCreate(ProductBase):
@@ -177,6 +185,10 @@ class Order(SQLModel, table=True):
         default=Decimal("0"), max_digits=10, decimal_places=2
     )
     delivered_at: datetime | None = Field(
+        default=None, sa_type=DateTime(timezone=True)
+    )
+    # WHY deleted_at: Enables soft delete without erasing order/payment history.
+    deleted_at: datetime | None = Field(
         default=None, sa_type=DateTime(timezone=True)
     )
 

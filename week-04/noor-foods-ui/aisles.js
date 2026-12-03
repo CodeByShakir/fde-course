@@ -263,17 +263,8 @@ async function handleDeleteCategory(categoryId) {
     return;
   }
 
-  const productCount = state.productCountByCategoryId.get(categoryId) ?? 0;
-  if (productCount > 0) {
-    renderFeedbackBanner(
-      "error",
-      `Cannot delete "${category.name}" while ${productCount} product(s) still belong to it. Move or delete those products first.`,
-    );
-    return;
-  }
-
   const confirmed = window.confirm(
-    `Delete aisle "${category.name}" (#${category.category_id})?`,
+    `Delete aisle "${category.name}" (#${category.category_id})? It will be soft-deleted (archived via deleted_at) while keeping database history intact.`,
   );
   if (!confirmed) {
     return;
@@ -285,6 +276,7 @@ async function handleDeleteCategory(categoryId) {
     state.categories = state.categories.filter(
       (cat) => cat.category_id !== categoryId,
     );
+    state.productCountByCategoryId.delete(categoryId);
     if (state.editingCategoryId === categoryId) {
       closeAisleForm();
     }

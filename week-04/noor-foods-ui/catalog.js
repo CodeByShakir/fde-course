@@ -552,7 +552,7 @@ async function handleDeleteProduct(productId) {
   }
 
   const confirmed = window.confirm(
-    `Delete product "${product.name}" (${product.sku})?`,
+    `Delete product "${product.name}" (${product.sku})? It will be soft-deleted (archived via deleted_at) while keeping past orders intact.`,
   );
   if (!confirmed) {
     return;
@@ -570,10 +570,7 @@ async function handleDeleteProduct(productId) {
       `Deleted product "${product.name}" (${product.sku}).`,
     );
   } catch (error) {
-    renderFeedbackBanner(
-      "error",
-      `${error.message} (Tip: products with past orders cannot be deleted — use Edit to mark them Discontinued instead.)`,
-    );
+    renderFeedbackBanner("error", error.message);
   }
 }
 
